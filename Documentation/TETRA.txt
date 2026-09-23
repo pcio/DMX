@@ -105,7 +105,7 @@ Channel		Value		Function
 		90 99		Orange/Cyan
 		100 109		Cyan/Yellow
 		110 119		Yellow/Blue
-		120 129		Blae/Green
+		120 129		Blue/Green
 		130 139		Green/Red
 		140 255		Rainboweffect with slow to fast
 
