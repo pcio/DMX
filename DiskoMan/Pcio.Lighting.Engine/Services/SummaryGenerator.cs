@@ -37,6 +37,7 @@ public static class SummaryGenerator
 
         if (fixture.Profile.Family == "Eurolite TMH-13")
         {
+            if (fixture.Profile.Mode is not ("9-channel" or "11-channel")) return "#18202D";
             if (GetValue(fixture, fixture.Profile.DimmerOffset!.Value) == 0)
             {
                 return "#18202D";
@@ -74,9 +75,9 @@ public static class SummaryGenerator
 
     private static string CreateParSummary(FixtureInstance fixture, int masterDimmer)
     {
-        var red = GetValue(fixture, 0);
-        var green = GetValue(fixture, 1);
-        var blue = GetValue(fixture, 2);
+        var red = GetValue(fixture, fixture.Profile.RedOffset!.Value);
+        var green = GetValue(fixture, fixture.Profile.GreenOffset!.Value);
+        var blue = GetValue(fixture, fixture.Profile.BlueOffset!.Value);
         var brightness = fixture.Profile.DimmerOffset is int offset
             ? GetValue(fixture, offset) * masterDimmer / 65025d
             : Math.Max(red, Math.Max(green, blue)) * masterDimmer / 65025d;
@@ -87,6 +88,10 @@ public static class SummaryGenerator
 
     private static string CreateMovingHeadSummary(FixtureInstance fixture, int masterDimmer)
     {
+        if (fixture.Profile.Mode is not ("9-channel" or "11-channel"))
+        {
+            return string.Join(" · ", fixture.Channels.Select(channel => $"{channel.Name}: {channel.ValueDescription}"));
+        }
         var colorOffset = fixture.Profile.Mode == "11-channel" ? 4 : 2;
         var color = fixture.Channels.First(channel => channel.Offset == colorOffset).ValueDescription;
         var brightness = GetValue(fixture, fixture.Profile.DimmerOffset!.Value) * masterDimmer / 65025d;

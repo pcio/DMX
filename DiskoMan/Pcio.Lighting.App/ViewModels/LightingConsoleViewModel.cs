@@ -3,7 +3,6 @@ using System.IO;
 using System.Text.Json;
 using Pcio.Lighting.Core.Domain;
 using Pcio.Lighting.Engine.Services;
-using Pcio.Lighting.Enttec;
 using Pcio.Lighting.Infrastructure.Persistence;
 
 namespace Pcio.Lighting.App.ViewModels;
@@ -13,33 +12,98 @@ public sealed class LightingConsoleViewModel : ObservableModel
     private FixtureInstance? _selectedFixture;
     private FixtureProfile? _selectedProfile;
     private LightingScene? _selectedScene;
+    private bool _recallAtFullMaster;
     private string _sceneName = string.Empty;
     private string _addressText = string.Empty;
-    private string _statusMessage = "Ready · simulated output only; no hardware connection is active.";
-    private string _deviceStatus = "Select refresh to scan for FTDI devices.";
-    private string _outputStatus = "SIMULATOR ONLINE";
-    private bool _canRefreshDevices = true;
-    private int _masterDimmer = 255;
-    private long _frameCount;
+    private string _statusMessage = "Ready · USB connection controls are in the USB tab.";
 
-    public LightingConsoleViewModel(DmxOutputCoordinator? engine = null)
+    private readonly SettingsRepository _settingsRepository;
+    private readonly FixtureProfileRepository _profileRepository;
+    private LightingSettings _settings = new();
+
+    public LightingConsoleViewModel(DmxOutputCoordinator? engine = null, SettingsRepository? settingsRepository = null,
+        FixtureProfileRepository? profileRepository = null)
     {
-        Engine = engine ?? new DmxOutputCoordinator();
-        Engine.StateChanged += Engine_StateChanged;
+        _profileRepository = profileRepository ?? new FixtureProfileRepository();
+        string? profileError = null;
+        if (engine is null)
+        {
+            try
+            {
+                engine = new DmxOutputCoordinator(profiles: _profileRepository.LoadAll());
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+            {
+                profileError = exception.Message;
+                engine = new DmxOutputCoordinator();
+            }
+        }
+        Engine = engine;
+        Controls = new FixtureControlsViewModel(Engine);
+        _settingsRepository = settingsRepository ?? new SettingsRepository();
         ProfileOptions = [];
         Scenes = [];
-        Devices = [];
-        SelectedFixture = Engine.Fixtures[0];
         LoadScenes();
+        LoadSettings();
+        if (profileError is not null)
+        {
+            _settings.ReconnectOnStartup = false;
+            StatusMessage = $"Could not load custom profiles: {profileError}. Built-in profiles are active; automatic USB connection is disabled.";
+        }
+        Engine.StateChanged += Engine_StateChanged;
+        Output = new OutputConnectionViewModel(Engine, settings: _settings, saveSettings: PersistSettings);
+        SelectedFixture = Engine.Fixtures[0];
+    }
+
+    private void LoadSettings()
+    {
+        try
+        {
+            var settings = _settingsRepository.Load();
+            if (settings.Fixtures.Count > 0)
+            {
+                var patch = new LightingScene
+                {
+                    Fixtures = settings.Fixtures.Select(saved => new FixtureSceneState
+                    {
+                        Id = saved.Id,
+                        ProfileId = saved.ProfileId,
+                        StartAddress = saved.StartAddress,
+                        Values = Engine.Profiles.FirstOrDefault(profile => profile.Id == saved.ProfileId)?.Channels.Select(channel => channel.DefaultValue).ToArray() ?? []
+                    }).ToList()
+                };
+                if (!Engine.TryRecallScene(patch, out var error)) throw new InvalidDataException(error);
+            }
+            _settings = settings;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
+        {
+            StatusMessage = $"Could not load configuration: {exception.Message}. Default patch is active; automatic connection is disabled.";
+            _settings = new LightingSettings();
+        }
+    }
+
+    private void PersistSettings()
+    {
+        _settings.Fixtures = Engine.Fixtures.Select(fixture => new FixturePatchSettings
+        {
+            Id = fixture.Id, ProfileId = fixture.Profile.Id, StartAddress = fixture.StartAddress
+        }).ToList();
+        try
+        {
+            _settingsRepository.Save(_settings);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            StatusMessage = $"Could not save configuration: {exception.Message}. Changes will not survive restart.";
+        }
     }
 
     public DmxOutputCoordinator Engine { get; }
     public ObservableCollection<FixtureProfile> ProfileOptions { get; }
     public ObservableCollection<LightingScene> Scenes { get; }
-    public ObservableCollection<FtdiDeviceInfo> Devices { get; }
-    public string DeviceStatus { get => _deviceStatus; private set => SetProperty(ref _deviceStatus, value); }
-    public string OutputStatus { get => _outputStatus; private set => SetProperty(ref _outputStatus, value); }
-    public bool CanRefreshDevices { get => _canRefreshDevices; private set => SetProperty(ref _canRefreshDevices, value); }
+    public OutputConnectionViewModel Output { get; }
+    public FixtureControlsViewModel Controls { get; }
 
     public FixtureInstance? SelectedFixture
     {
@@ -49,9 +113,10 @@ public sealed class LightingConsoleViewModel : ObservableModel
             if (SetProperty(ref _selectedFixture, value))
             {
                 _selectedProfile = value?.Profile;
-                OnPropertyChanged(nameof(SelectedProfile));
                 AddressText = value?.StartAddress.ToString() ?? string.Empty;
                 RefreshProfileOptions();
+                OnPropertyChanged(nameof(SelectedProfile));
+                Controls.Refresh(value);
             }
         }
     }
@@ -66,12 +131,19 @@ public sealed class LightingConsoleViewModel : ObservableModel
                 return;
             }
 
+            if (!Output.CanEditPatch)
+            {
+                StatusMessage = "Disconnect USB output before changing fixture profiles.";
+                OnPropertyChanged();
+                return;
+            }
+
             if (Engine.TrySetProfile(SelectedFixture, value, out var error))
             {
                 _selectedProfile = value;
                 OnPropertyChanged();
-                RefreshProfileOptions();
                 StatusMessage = $"{SelectedFixture.Name} · {value.Mode} profile selected.";
+                PersistSettings();
             }
             else
             {
@@ -116,69 +188,30 @@ public sealed class LightingConsoleViewModel : ObservableModel
 
     public int MasterDimmer
     {
-        get => _masterDimmer;
+        get => Engine.MasterDimmer;
         set
         {
             var clamped = Math.Clamp(value, 0, 255);
-            if (SetProperty(ref _masterDimmer, clamped))
+            if (clamped != Engine.MasterDimmer)
             {
-                OnPropertyChanged(nameof(MasterDimmerPercent));
                 Engine.SetMasterDimmer(clamped);
             }
         }
     }
 
     public string MasterDimmerPercent => $"{MasterDimmer / 255d:P0}";
-    public long FrameCount
-    {
-        get => _frameCount;
-        private set
-        {
-            if (SetProperty(ref _frameCount, value))
-            {
-                OnPropertyChanged(nameof(FrameStatus));
-            }
-        }
-    }
-
-    public string FrameStatus => $"SIMULATED DMX · {FrameCount} FRAMES";
     public string LightingSummary => "LIGHTING SCENE · LIVE\n\n" + string.Join("\n\n", Engine.Fixtures.Select(fixture => $"{fixture.Name}\n{fixture.Summary}"));
     public string PatchSummary => $"PARs {Engine.Fixtures[0].AddressRange} · {Engine.Fixtures[1].AddressRange}\nTMH {Engine.Fixtures[2].AddressRange} · Tetra {Engine.Fixtures[3].AddressRange}\n{Engine.Fixtures.Sum(fixture => fixture.ChannelCount)} slots in use";
 
-    public void UpdateFrameStatus(long frameCount, Exception? error)
-    {
-        FrameCount = frameCount;
-        if (error is not null && OutputStatus != "SIMULATOR STOPPED")
-        {
-            OutputStatus = "SIMULATOR STOPPED";
-            StatusMessage = $"Simulated output stopped: {error.Message}";
-        }
-    }
-
-    public async Task RefreshDevicesAsync()
-    {
-        if (!CanRefreshDevices) return;
-        CanRefreshDevices = false;
-        DeviceStatus = "Scanning FTDI devices...";
-        Devices.Clear();
-        try
-        {
-            var devices = await Task.Run(FtdiDeviceDiscovery.GetDevices);
-            foreach (var device in devices) Devices.Add(device);
-            DeviceStatus = $"{devices.Count} FTDI device(s) found. Verify the adapter identity before using it.";
-        }
-        catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or InvalidOperationException)
-        {
-            DeviceStatus = $"FTDI discovery failed: {exception.Message}";
-        }
-        finally
-        {
-            CanRefreshDevices = true;
-        }
-    }
-
     public void CommitAddress(string text)
     {
+        if (!Output.CanEditPatch)
+        {
+            StatusMessage = "Disconnect USB output before changing the patch.";
+            AddressText = SelectedFixture?.StartAddress.ToString() ?? string.Empty;
+            return;
+        }
+
         if (SelectedFixture is null)
         {
             return;
@@ -195,6 +228,7 @@ public sealed class LightingConsoleViewModel : ObservableModel
         {
             AddressText = SelectedFixture.StartAddress.ToString();
             StatusMessage = $"{SelectedFixture.Name} patched at {SelectedFixture.AddressRange}.";
+            PersistSettings();
         }
         else
         {
@@ -253,14 +287,28 @@ public sealed class LightingConsoleViewModel : ObservableModel
         }
     }
 
+    public bool RecallAtFullMaster
+    {
+        get => _recallAtFullMaster;
+        set => SetProperty(ref _recallAtFullMaster, value);
+    }
+
     public void RecallScene()
     {
         if (SelectedScene is null)
         {
+            StatusMessage = "Select a saved scene before recalling it.";
             return;
         }
 
-        if (!Engine.TryRecallScene(SelectedScene, out var error))
+        if (!Output.CanEditPatch && SelectedScene.Fixtures.Any(saved =>
+            !Engine.Fixtures.Any(fixture => fixture.Id == saved.Id && fixture.Profile.Id == saved.ProfileId && fixture.StartAddress == saved.StartAddress)))
+        {
+            StatusMessage = "This scene changes the patch. Disconnect USB output before recalling it.";
+            return;
+        }
+
+        if (!Engine.TryRecallScene(SelectedScene, out var error, RecallAtFullMaster))
         {
             StatusMessage = error;
             return;
@@ -268,9 +316,54 @@ public sealed class LightingConsoleViewModel : ObservableModel
 
         _selectedProfile = SelectedFixture?.Profile;
         OnPropertyChanged(nameof(SelectedProfile));
-        RefreshProfileOptions();
         AddressText = SelectedFixture?.StartAddress.ToString() ?? string.Empty;
-        StatusMessage = $"Scene '{SelectedScene.Name}' recalled.";
+        StatusMessage = RecallAtFullMaster
+            ? $"Scene '{SelectedScene.Name}' recalled · master set to 100%."
+            : $"Scene '{SelectedScene.Name}' recalled · master unchanged at {MasterDimmerPercent}.";
+        PersistSettings();
+    }
+
+    public bool ImportProfile(string filePath)
+    {
+        if (!Output.CanEditPatch)
+        {
+            StatusMessage = "Disconnect USB output before importing profiles.";
+            return false;
+        }
+        try
+        {
+            var profile = _profileRepository.Import(filePath);
+            Engine.Profiles.Add(profile);
+            RefreshProfileOptions();
+            OnPropertyChanged(nameof(SelectedProfile));
+            StatusMessage = $"Imported {profile.DisplayName}. Select its mode only if it matches your physical fixture.";
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            StatusMessage = $"Could not import profile: {exception.Message}";
+            return false;
+        }
+    }
+
+    public bool ExportSelectedProfile(string filePath)
+    {
+        if (SelectedProfile is null)
+        {
+            StatusMessage = "Select a fixture profile before exporting.";
+            return false;
+        }
+        try
+        {
+            _profileRepository.Export(SelectedProfile, filePath);
+            StatusMessage = $"Exported {SelectedProfile.DisplayName}.";
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            StatusMessage = $"Could not export profile: {exception.Message}";
+            return false;
+        }
     }
 
     private void RefreshProfileOptions()
@@ -297,8 +390,8 @@ public sealed class LightingConsoleViewModel : ObservableModel
             }
 
             StatusMessage = Scenes.Count == 0
-                ? "Ready · simulated output only; no hardware connection is active."
-                : $"Loaded {Scenes.Count} saved scene(s) · simulated output only.";
+                ? "Ready · USB connection controls are in the USB tab."
+                : $"Loaded {Scenes.Count} saved scene(s).";
         }
         catch (IOException exception)
         {
@@ -316,7 +409,10 @@ public sealed class LightingConsoleViewModel : ObservableModel
 
     private void Engine_StateChanged(object? sender, EventArgs e)
     {
+        OnPropertyChanged(nameof(MasterDimmer));
+        OnPropertyChanged(nameof(MasterDimmerPercent));
         OnPropertyChanged(nameof(LightingSummary));
         OnPropertyChanged(nameof(PatchSummary));
+        Controls.Refresh(SelectedFixture);
     }
 }

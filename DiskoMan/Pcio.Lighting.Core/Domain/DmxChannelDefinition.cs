@@ -9,9 +9,13 @@ public sealed class DmxChannelDefinition
         Offset = offset;
         Name = name;
         Description = description;
-        Ranges = ranges;
+        Ranges = Array.AsReadOnly((DmxValueRange[])ranges.Clone());
     }
 
+    public int DefaultValue { get; init; }
+    public int Minimum { get; init; }
+    public int Maximum { get; init; } = 255;
+    public int? FineOffset { get; init; }
     public int Offset { get; }
     public string Name { get; }
     public string Description { get; }

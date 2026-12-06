@@ -5,6 +5,7 @@ public sealed class LightingScene
     public int Version { get; set; } = 1;
     public string Name { get; set; } = string.Empty;
     public DateTime SavedAt { get; set; }
+    public int? MasterDimmer { get; set; }
     public List<FixtureSceneState> Fixtures { get; set; } = [];
 }
 

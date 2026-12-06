@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "id": "qtx-par-100-seven-channel",
+  "family": "QTX PAR-100",
+  "manufacturer": "QTX",
+  "model": "PAR-100",
+  "mode": "7-channel",
+  "channelCount": 7,
+  "channels": [
+    {
+      "offset": 0,
+      "name": "Red",
+      "description": "Red LED intensity",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 1,
+      "name": "Green",
+      "description": "Green LED intensity",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 2,
+      "name": "Blue",
+      "description": "Blue LED intensity",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 3,
+      "name": "Master dimmer",
+      "description": "Overall output intensity",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 4,
+      "name": "Strobe",
+      "description": "Strobe speed",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 7,
+          "label": "Off"
+        },
+        {
+          "minimum": 8,
+          "maximum": 99,
+          "label": "Slow \u2192 fast"
+        },
+        {
+          "minimum": 100,
+          "maximum": 149,
+          "label": "Fast \u2192 slow"
+        },
+        {
+          "minimum": 150,
+          "maximum": 199,
+          "label": "Fade in"
+        },
+        {
+          "minimum": 200,
+          "maximum": 245,
+          "label": "Fade out"
+        },
+        {
+          "minimum": 246,
+          "maximum": 255,
+          "label": "Fast strobe"
+        }
+      ]
+    },
+    {
+      "offset": 5,
+      "name": "Auto mode",
+      "description": "Auto / sound control",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 7,
+          "label": "Off"
+        },
+        {
+          "minimum": 8,
+          "maximum": 199,
+          "label": "Auto"
+        },
+        {
+          "minimum": 200,
+          "maximum": 255,
+          "label": "Sound active"
+        }
+      ]
+    },
+    {
+      "offset": 6,
+      "name": "Program speed",
+      "description": "Auto program speed",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 7,
+          "label": "Not applicable"
+        },
+        {
+          "minimum": 8,
+          "maximum": 199,
+          "label": "Slow \u2192 fast"
+        },
+        {
+          "minimum": 200,
+          "maximum": 255,
+          "label": "Sound activation"
+        }
+      ]
+    }
+  ],
+  "dimmerOffset": 3,
+  "redOffset": 0,
+  "greenOffset": 1,
+  "blueOffset": 2
+}

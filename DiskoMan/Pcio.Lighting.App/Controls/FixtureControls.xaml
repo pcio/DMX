@@ -1,0 +1,62 @@
+<UserControl x:Class="Pcio.Lighting.App.Controls.FixtureControls"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Pcio.Lighting.App.Controls">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="CapabilityVisibility" />
+    </UserControl.Resources>
+    <StackPanel>
+        <Border Background="#1A212D" CornerRadius="9" Padding="12" Margin="0,0,0,12"
+                Visibility="{Binding HasRgb, Converter={StaticResource CapabilityVisibility}}">
+            <StackPanel>
+                <TextBlock Text="COLOUR PICKER" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="Saturation / brightness above; hue below" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="0,4,0,0" />
+                <controls:ColourPicker x:Name="RgbPicker" Height="190" Margin="0,6,0,6" Colour="{Binding Colour, Mode=TwoWay}" AutomationProperties.Name="RGB colour picker" />
+                <ItemsControl ItemsSource="{Binding ColourPresets}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Width="32" Height="28" Margin="0,0,6,6" Padding="0" Click="ColourPreset_Click" ToolTip="{Binding}" AutomationProperties.Name="{Binding}">
+                                <Border Width="20" Height="16" BorderBrush="#AAB5C6" BorderThickness="1" CornerRadius="3">
+                                    <Border.Background><SolidColorBrush Color="{Binding}" /></Border.Background>
+                                </Border>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding ColourLabel}" FontFamily="Consolas" FontSize="11" />
+                <TextBlock Text="Colour does not raise fixture dimmer or master." Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="0,5,0,0" />
+            </StackPanel>
+        </Border>
+        <Border Background="#1A212D" CornerRadius="9" Padding="12" Margin="0,0,0,12"
+                Visibility="{Binding HasMovement, Converter={StaticResource CapabilityVisibility}}">
+            <StackPanel>
+                <TextBlock Text="PAN / TILT" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="{Binding MovementResolution}" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="0,4,0,0" />
+                <TextBlock Text="Click / drag moves the head immediately, even in blackout." Foreground="#E8BF81" FontSize="10" TextWrapping="Wrap" Margin="0,5,0,0" />
+                <controls:PositionPad x:Name="MovementPad" Height="170" Margin="0,6,0,6" Position="{Binding Position, Mode=TwoWay}" FineStep="{Binding MovementFineStep}" AutomationProperties.Name="Pan tilt position pad" />
+                <TextBlock Text="Ctrl + drag: fine movement. Axis wheel: coarse; Ctrl + wheel: fine." Foreground="{StaticResource MutedBrush}" FontSize="10" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <TextBlock Text="{Binding PositionLabel}" FontFamily="Consolas" FontSize="11" />
+                <Grid Margin="0,8,0,4">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="35" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <TextBlock Text="PAN" FontSize="10" VerticalAlignment="Center" />
+                    <controls:MovementSlider x:Name="PanSlider" Grid.Column="1" Minimum="0" Maximum="1" SmallChange="0.0039215686" Value="{Binding Pan, Mode=TwoWay}" FineStep="{Binding MovementFineStep.X}" IsMoveToPointEnabled="True" AutomationProperties.Name="Pan" ToolTip="Wheel: coarse step. Ctrl + wheel: fine step. Ctrl + drag: one fine step per pixel." />
+                    <TextBlock Grid.Row="1" Text="TILT" FontSize="10" VerticalAlignment="Center" />
+                    <controls:MovementSlider x:Name="TiltSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" SmallChange="0.0039215686" Value="{Binding Tilt, Mode=TwoWay}" FineStep="{Binding MovementFineStep.Y}" IsMoveToPointEnabled="True" AutomationProperties.Name="Tilt" ToolTip="Wheel: coarse step. Ctrl + wheel: fine step. Ctrl + drag: one fine step per pixel." />
+                </Grid>
+                <Button Content="CENTRE POSITION" Click="CentrePosition_Click" ToolTip="Move both axes to the midpoint of their DMX range. This is not a calibrated physical home position." />
+            </StackPanel>
+        </Border>
+        <Border Background="#1A212D" CornerRadius="9" Padding="12" Margin="0,0,0,12"
+                Visibility="{Binding HasColourWheel, Converter={StaticResource CapabilityVisibility}}">
+            <StackPanel>
+                <TextBlock Text="COLOUR WHEEL" FontWeight="SemiBold" FontSize="12" />
+                <TextBlock Text="Named colours and effects from the selected profile" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="0,4,0,8" TextWrapping="Wrap" />
+                <ComboBox x:Name="WheelSelector" ItemsSource="{Binding WheelOptions}" SelectedItem="{Binding SelectedWheelRange, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

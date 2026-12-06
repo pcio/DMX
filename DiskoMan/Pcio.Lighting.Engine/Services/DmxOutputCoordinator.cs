@@ -9,11 +9,12 @@ public sealed class DmxOutputCoordinator
     private readonly byte[] _values = new byte[512];
     private readonly IDmxOutput _output;
     private int _masterDimmer = 255;
+    private bool _updatingChannels;
 
-    public DmxOutputCoordinator(IDmxOutput? output = null)
+    public DmxOutputCoordinator(IDmxOutput? output = null, IEnumerable<FixtureProfile>? profiles = null)
     {
         _output = output ?? new SimulatedDmxOutput();
-        Profiles = BuiltInFixtureProfiles.Create();
+        Profiles = profiles is null ? BuiltInFixtureProfiles.Create() : new ObservableCollection<FixtureProfile>(profiles);
         UniverseChannels = new ObservableCollection<DmxSlotState>(
             Enumerable.Range(1, 512).Select(address => new DmxSlotState(address)));
 
@@ -35,6 +36,7 @@ public sealed class DmxOutputCoordinator
     public ObservableCollection<FixtureProfile> Profiles { get; }
     public ObservableCollection<FixtureInstance> Fixtures { get; }
     public ObservableCollection<DmxSlotState> UniverseChannels { get; }
+    public int MasterDimmer => _masterDimmer;
     public event EventHandler? StateChanged;
 
     public bool TrySetProfile(FixtureInstance fixture, FixtureProfile profile, out string error)
@@ -109,6 +111,7 @@ public sealed class DmxOutputCoordinator
     {
         Name = name,
         SavedAt = DateTime.Now,
+        MasterDimmer = _masterDimmer,
         Fixtures = Fixtures.Select(fixture => new FixtureSceneState
         {
             Id = fixture.Id,
@@ -118,9 +121,9 @@ public sealed class DmxOutputCoordinator
         }).ToList()
     };
 
-    public bool TryRecallScene(LightingScene scene, out string error)
+    public bool TryRecallScene(LightingScene scene, out string error, bool useFullMaster = false)
     {
-        if (scene.Version != 1 || scene.Fixtures.Count != Fixtures.Count)
+        if (scene.Version != 1 || scene.Fixtures.Count != Fixtures.Count || scene.MasterDimmer is < 0 or > 255)
         {
             error = "This scene is incompatible with the current fixture setup.";
             return false;
@@ -134,6 +137,12 @@ public sealed class DmxOutputCoordinator
             if (state is null || profile is null || profile.Family != fixture.Profile.Family || state.Values.Length != profile.ChannelCount)
             {
                 error = $"Scene data for {fixture.Name} is missing or incompatible.";
+                return false;
+            }
+
+            if (profile.Channels.Any(channel => state.Values[channel.Offset] < channel.Minimum || state.Values[channel.Offset] > channel.Maximum))
+            {
+                error = $"Scene values for {fixture.Name} are outside the profile's channel limits.";
                 return false;
             }
 
@@ -159,6 +168,11 @@ public sealed class DmxOutputCoordinator
             }
         }
 
+        if (useFullMaster)
+        {
+            _masterDimmer = 255;
+        }
+
         foreach (var fixture in Fixtures)
         {
             ClearFixtureOutput(fixture);
@@ -182,6 +196,25 @@ public sealed class DmxOutputCoordinator
 
     public void TransmitFrame() => _output.SendFrame(_values);
 
+    public void SetChannelValues(FixtureInstance fixture, IReadOnlyDictionary<int, int> values)
+    {
+        if (!Fixtures.Contains(fixture)) throw new ArgumentException("The fixture is not in this rig.", nameof(fixture));
+        if (values.Keys.Any(offset => offset < 0 || offset >= fixture.ChannelCount))
+            throw new ArgumentOutOfRangeException(nameof(values), "Channel offsets must be inside the fixture profile.");
+        _updatingChannels = true;
+        try
+        {
+            foreach (var (offset, value) in values) fixture.Channels[offset].Value = value;
+        }
+        finally
+        {
+            _updatingChannels = false;
+            WriteFixtureOutput(fixture);
+            RefreshFixture(fixture);
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     private FixtureInstance CreateFixture(string id, string name, string family, string mode, int address)
     {
         var profile = Profiles.SingleOrDefault(item => item.Family == family && item.Mode == mode)
@@ -191,15 +224,24 @@ public sealed class DmxOutputCoordinator
 
     private void InitializeChannels(FixtureInstance fixture, IReadOnlyList<int>? values = null)
     {
-        fixture.Channels.Clear();
-        foreach (var definition in fixture.Profile.Channels)
+        var wasUpdatingChannels = _updatingChannels;
+        _updatingChannels = true;
+        try
         {
-            var channel = new FixtureChannelState(definition, (changed, value) => OnChannelChanged(fixture, changed, value));
-            fixture.Channels.Add(channel);
-            if (values is not null && definition.Offset < values.Count)
+            fixture.Channels.Clear();
+            foreach (var definition in fixture.Profile.Channels)
             {
-                channel.Value = values[definition.Offset];
+                var channel = new FixtureChannelState(definition, (changed, value) => OnChannelChanged(fixture, changed, value));
+                fixture.Channels.Add(channel);
+                if (values is not null && definition.Offset < values.Count)
+                {
+                    channel.Value = values[definition.Offset];
+                }
             }
+        }
+        finally
+        {
+            _updatingChannels = wasUpdatingChannels;
         }
 
         WriteFixtureOutput(fixture);
@@ -207,6 +249,7 @@ public sealed class DmxOutputCoordinator
 
     private void OnChannelChanged(FixtureInstance fixture, FixtureChannelState channel, int value)
     {
+        if (_updatingChannels) return;
         WriteSlot(fixture.StartAddress + channel.Offset, GetOutputValue(fixture, channel));
         RefreshFixture(fixture);
         StateChanged?.Invoke(this, EventArgs.Empty);

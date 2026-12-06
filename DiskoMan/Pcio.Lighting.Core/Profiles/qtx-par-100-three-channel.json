@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "qtx-par-100-three-channel",
+  "family": "QTX PAR-100",
+  "manufacturer": "QTX",
+  "model": "PAR-100",
+  "mode": "3-channel",
+  "channelCount": 3,
+  "channels": [
+    {
+      "offset": 0,
+      "name": "Red",
+      "description": "Red LED intensity",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 1,
+      "name": "Green",
+      "description": "Green LED intensity",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 2,
+      "name": "Blue",
+      "description": "Blue LED intensity",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    }
+  ],
+  "dimmerOffset": null,
+  "redOffset": 0,
+  "greenOffset": 1,
+  "blueOffset": 2
+}

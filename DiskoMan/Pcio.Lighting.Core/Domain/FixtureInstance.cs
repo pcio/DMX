@@ -10,6 +10,7 @@ public sealed class FixtureChannelState : ObservableModel
     public FixtureChannelState(DmxChannelDefinition definition, Action<FixtureChannelState, int> onValueChanged)
     {
         Definition = definition;
+        _value = definition.DefaultValue;
         _onValueChanged = onValueChanged;
     }
 
@@ -23,7 +24,7 @@ public sealed class FixtureChannelState : ObservableModel
         get => _value;
         set
         {
-            var clamped = Math.Clamp(value, 0, 255);
+            var clamped = Math.Clamp(value, Definition.Minimum, Definition.Maximum);
             if (SetProperty(ref _value, clamped))
             {
                 OnPropertyChanged(nameof(ValueDescription));

@@ -1,0 +1,376 @@
+{
+  "version": 1,
+  "id": "qtx-tetra-eleven-channel",
+  "family": "QTX Tetra",
+  "manufacturer": "QTX",
+  "model": "Tetra",
+  "mode": "11-channel",
+  "channelCount": 11,
+  "channels": [
+    {
+      "offset": 0,
+      "name": "Water wave colour",
+      "description": "Water-wave LED colour",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 24,
+          "label": "Off"
+        },
+        {
+          "minimum": 25,
+          "maximum": 40,
+          "label": "Red"
+        },
+        {
+          "minimum": 41,
+          "maximum": 56,
+          "label": "Green"
+        },
+        {
+          "minimum": 57,
+          "maximum": 72,
+          "label": "Blue"
+        },
+        {
+          "minimum": 73,
+          "maximum": 88,
+          "label": "White"
+        },
+        {
+          "minimum": 89,
+          "maximum": 104,
+          "label": "Red \u002B green"
+        },
+        {
+          "minimum": 105,
+          "maximum": 120,
+          "label": "Blue \u002B white"
+        },
+        {
+          "minimum": 121,
+          "maximum": 136,
+          "label": "Blue \u002B green"
+        },
+        {
+          "minimum": 137,
+          "maximum": 152,
+          "label": "Red \u002B green \u002B blue"
+        },
+        {
+          "minimum": 153,
+          "maximum": 168,
+          "label": "Blue \u002B purple"
+        },
+        {
+          "minimum": 169,
+          "maximum": 184,
+          "label": "Green \u002B white"
+        },
+        {
+          "minimum": 185,
+          "maximum": 200,
+          "label": "Blue \u002B green \u002B purple"
+        },
+        {
+          "minimum": 201,
+          "maximum": 216,
+          "label": "Red \u002B green \u002B white"
+        },
+        {
+          "minimum": 217,
+          "maximum": 232,
+          "label": "Blue \u002B purple \u002B white"
+        },
+        {
+          "minimum": 233,
+          "maximum": 248,
+          "label": "Blue \u002B green \u002B white"
+        },
+        {
+          "minimum": 249,
+          "maximum": 255,
+          "label": "Blue \u002B green \u002B purple \u002B white"
+        }
+      ]
+    },
+    {
+      "offset": 1,
+      "name": "White LED",
+      "description": "White LED",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "Off"
+        },
+        {
+          "minimum": 10,
+          "maximum": 255,
+          "label": "On"
+        }
+      ]
+    },
+    {
+      "offset": 2,
+      "name": "Fireball",
+      "description": "Fireball colour",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "Off"
+        },
+        {
+          "minimum": 10,
+          "maximum": 44,
+          "label": "Red"
+        },
+        {
+          "minimum": 45,
+          "maximum": 79,
+          "label": "Green"
+        },
+        {
+          "minimum": 80,
+          "maximum": 114,
+          "label": "Blue"
+        },
+        {
+          "minimum": 115,
+          "maximum": 149,
+          "label": "Red \u002B green"
+        },
+        {
+          "minimum": 150,
+          "maximum": 184,
+          "label": "Green \u002B blue"
+        },
+        {
+          "minimum": 185,
+          "maximum": 219,
+          "label": "Red \u002B blue"
+        },
+        {
+          "minimum": 220,
+          "maximum": 255,
+          "label": "Red \u002B green \u002B blue"
+        }
+      ]
+    },
+    {
+      "offset": 3,
+      "name": "Laser",
+      "description": "Laser colour",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "Off"
+        },
+        {
+          "minimum": 10,
+          "maximum": 99,
+          "label": "Red"
+        },
+        {
+          "minimum": 100,
+          "maximum": 199,
+          "label": "Green"
+        },
+        {
+          "minimum": 200,
+          "maximum": 255,
+          "label": "Red \u002B green"
+        }
+      ]
+    },
+    {
+      "offset": 4,
+      "name": "UV",
+      "description": "UV LED",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "Off"
+        },
+        {
+          "minimum": 10,
+          "maximum": 255,
+          "label": "On"
+        }
+      ]
+    },
+    {
+      "offset": 5,
+      "name": "Effect selection",
+      "description": "Select effect combination",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 7,
+          "label": "All effects"
+        },
+        {
+          "minimum": 8,
+          "maximum": 255,
+          "label": "Effect combination"
+        }
+      ]
+    },
+    {
+      "offset": 6,
+      "name": "Strobe",
+      "description": "Strobe speed",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "Off"
+        },
+        {
+          "minimum": 10,
+          "maximum": 255,
+          "label": "Fast \u2192 slow"
+        }
+      ]
+    },
+    {
+      "offset": 7,
+      "name": "Water-wave motor",
+      "description": "Water-wave motor speed",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "Off"
+        },
+        {
+          "minimum": 10,
+          "maximum": 255,
+          "label": "Fast \u2192 slow"
+        }
+      ]
+    },
+    {
+      "offset": 8,
+      "name": "Fireball motor",
+      "description": "Fireball motor speed",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "Off"
+        },
+        {
+          "minimum": 10,
+          "maximum": 255,
+          "label": "Fast \u2192 slow"
+        }
+      ]
+    },
+    {
+      "offset": 9,
+      "name": "Laser motor",
+      "description": "Laser motor direction and speed",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "Off"
+        },
+        {
+          "minimum": 10,
+          "maximum": 127,
+          "label": "Clockwise \u00B7 fast \u2192 slow"
+        },
+        {
+          "minimum": 128,
+          "maximum": 255,
+          "label": "Anticlockwise \u00B7 slow \u2192 fast"
+        }
+      ]
+    },
+    {
+      "offset": 10,
+      "name": "Program",
+      "description": "Manual / auto / sound program",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 50,
+          "label": "Manual"
+        },
+        {
+          "minimum": 51,
+          "maximum": 150,
+          "label": "Auto program 1"
+        },
+        {
+          "minimum": 151,
+          "maximum": 200,
+          "label": "Auto program 2"
+        },
+        {
+          "minimum": 201,
+          "maximum": 250,
+          "label": "Sound program 1"
+        },
+        {
+          "minimum": 251,
+          "maximum": 255,
+          "label": "Sound program 2"
+        }
+      ]
+    }
+  ],
+  "dimmerOffset": null,
+  "redOffset": null,
+  "greenOffset": null,
+  "blueOffset": null
+}

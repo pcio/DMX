@@ -1,0 +1,348 @@
+{
+  "version": 1,
+  "id": "eurolite-tmh-13-eleven-channel",
+  "family": "Eurolite TMH-13",
+  "manufacturer": "Eurolite",
+  "model": "LED TMH-13",
+  "mode": "11-channel",
+  "channelCount": 11,
+  "panOffset": 0,
+  "tiltOffset": 2,
+  "colourWheelOffset": 4,
+  "channels": [
+    {
+      "offset": 0,
+      "name": "Pan",
+      "description": "Horizontal movement \u00B7 coarse",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": 1,
+      "ranges": []
+    },
+    {
+      "offset": 1,
+      "name": "Pan fine",
+      "description": "Horizontal movement \u00B7 fine",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 2,
+      "name": "Tilt",
+      "description": "Vertical movement \u00B7 coarse",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": 3,
+      "ranges": []
+    },
+    {
+      "offset": 3,
+      "name": "Tilt fine",
+      "description": "Vertical movement \u00B7 fine",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 4,
+      "name": "Colour wheel",
+      "description": "Colour selection and rainbow speed",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "White"
+        },
+        {
+          "minimum": 10,
+          "maximum": 19,
+          "label": "Red"
+        },
+        {
+          "minimum": 20,
+          "maximum": 29,
+          "label": "Green"
+        },
+        {
+          "minimum": 30,
+          "maximum": 39,
+          "label": "Blue"
+        },
+        {
+          "minimum": 40,
+          "maximum": 49,
+          "label": "Yellow"
+        },
+        {
+          "minimum": 50,
+          "maximum": 59,
+          "label": "Light blue"
+        },
+        {
+          "minimum": 60,
+          "maximum": 69,
+          "label": "Orange"
+        },
+        {
+          "minimum": 70,
+          "maximum": 79,
+          "label": "Magenta"
+        },
+        {
+          "minimum": 80,
+          "maximum": 89,
+          "label": "Magenta / orange"
+        },
+        {
+          "minimum": 90,
+          "maximum": 99,
+          "label": "Orange / light blue"
+        },
+        {
+          "minimum": 100,
+          "maximum": 109,
+          "label": "Light blue / yellow"
+        },
+        {
+          "minimum": 110,
+          "maximum": 119,
+          "label": "Yellow / blue"
+        },
+        {
+          "minimum": 120,
+          "maximum": 129,
+          "label": "Blue / green"
+        },
+        {
+          "minimum": 130,
+          "maximum": 139,
+          "label": "Green / red"
+        },
+        {
+          "minimum": 140,
+          "maximum": 255,
+          "label": "Rainbow \u00B7 increasing speed"
+        }
+      ]
+    },
+    {
+      "offset": 5,
+      "name": "Gobo",
+      "description": "Static gobos, shake and rotation",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 7,
+          "label": "Open"
+        },
+        {
+          "minimum": 8,
+          "maximum": 15,
+          "label": "Gobo 1"
+        },
+        {
+          "minimum": 16,
+          "maximum": 23,
+          "label": "Gobo 2"
+        },
+        {
+          "minimum": 24,
+          "maximum": 31,
+          "label": "Gobo 3"
+        },
+        {
+          "minimum": 32,
+          "maximum": 39,
+          "label": "Gobo 4"
+        },
+        {
+          "minimum": 40,
+          "maximum": 47,
+          "label": "Gobo 5"
+        },
+        {
+          "minimum": 48,
+          "maximum": 55,
+          "label": "Gobo 6"
+        },
+        {
+          "minimum": 56,
+          "maximum": 63,
+          "label": "Gobo 7"
+        },
+        {
+          "minimum": 64,
+          "maximum": 71,
+          "label": "Open"
+        },
+        {
+          "minimum": 72,
+          "maximum": 79,
+          "label": "Gobo 1 shake"
+        },
+        {
+          "minimum": 80,
+          "maximum": 87,
+          "label": "Gobo 2 shake"
+        },
+        {
+          "minimum": 88,
+          "maximum": 95,
+          "label": "Gobo 3 shake"
+        },
+        {
+          "minimum": 96,
+          "maximum": 103,
+          "label": "Gobo 4 shake"
+        },
+        {
+          "minimum": 104,
+          "maximum": 111,
+          "label": "Gobo 5 shake"
+        },
+        {
+          "minimum": 112,
+          "maximum": 119,
+          "label": "Gobo 6 shake"
+        },
+        {
+          "minimum": 120,
+          "maximum": 127,
+          "label": "Gobo 7 shake"
+        },
+        {
+          "minimum": 128,
+          "maximum": 255,
+          "label": "Gobo rotation \u00B7 faster"
+        }
+      ]
+    },
+    {
+      "offset": 6,
+      "name": "Strobe",
+      "description": "Strobe effect",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 9,
+          "label": "Off"
+        },
+        {
+          "minimum": 10,
+          "maximum": 249,
+          "label": "Increasing speed"
+        },
+        {
+          "minimum": 250,
+          "maximum": 255,
+          "label": "Off"
+        }
+      ]
+    },
+    {
+      "offset": 7,
+      "name": "Dimmer",
+      "description": "Light intensity",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 8,
+      "name": "Pan / tilt speed",
+      "description": "Movement speed",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": []
+    },
+    {
+      "offset": 9,
+      "name": "Internal program",
+      "description": "Auto / sound program",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 59,
+          "label": "Off"
+        },
+        {
+          "minimum": 60,
+          "maximum": 159,
+          "label": "Internal program"
+        },
+        {
+          "minimum": 160,
+          "maximum": 255,
+          "label": "Sound control"
+        }
+      ]
+    },
+    {
+      "offset": 10,
+      "name": "Special function",
+      "description": "Movement / reset",
+      "defaultValue": 0,
+      "minimum": 0,
+      "maximum": 255,
+      "fineOffset": null,
+      "ranges": [
+        {
+          "minimum": 0,
+          "maximum": 20,
+          "label": "No function"
+        },
+        {
+          "minimum": 21,
+          "maximum": 100,
+          "label": "Pan movement"
+        },
+        {
+          "minimum": 101,
+          "maximum": 200,
+          "label": "Tilt movement"
+        },
+        {
+          "minimum": 201,
+          "maximum": 249,
+          "label": "Pan and tilt movement"
+        },
+        {
+          "minimum": 250,
+          "maximum": 255,
+          "label": "Reset"
+        }
+      ]
+    }
+  ],
+  "dimmerOffset": 7,
+  "redOffset": null,
+  "greenOffset": null,
+  "blueOffset": null
+}

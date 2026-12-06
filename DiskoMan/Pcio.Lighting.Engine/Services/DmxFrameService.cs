@@ -12,6 +12,7 @@ public sealed class DmxFrameService : IDisposable
     private long _frames;
     private Exception? _error;
     private bool _disposed;
+    private byte[]? _shutdownFrame;
 
     public DmxFrameService(IDmxOutput output, ReadOnlySpan<byte> initialFrame)
     {
@@ -22,7 +23,18 @@ public sealed class DmxFrameService : IDisposable
         _thread.Start();
     }
 
-    public void PublishFrame(ReadOnlySpan<byte> frame) => Volatile.Write(ref _frame, CopyFrame(frame));
+    public void PublishFrame(ReadOnlySpan<byte> frame)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Volatile.Write(ref _frame, CopyFrame(frame));
+    }
+
+    public void StopWithFrame(ReadOnlySpan<byte> frame)
+    {
+        if (_disposed) return;
+        _shutdownFrame = CopyFrame(frame);
+        Dispose();
+    }
 
     private static byte[] CopyFrame(ReadOnlySpan<byte> frame)
     {
@@ -54,10 +66,32 @@ public sealed class DmxFrameService : IDisposable
                     break;
                 }
             }
+
+            if (_shutdownFrame is not null)
+            {
+                for (var index = 0; index < 3; index++)
+                {
+                    _output.SendFrame(_shutdownFrame);
+                    Interlocked.Increment(ref _frames);
+                    Thread.Sleep(interval);
+                }
+            }
         }
         catch (Exception exception)
         {
             Volatile.Write(ref _error, exception);
+        }
+        finally
+        {
+            try
+            {
+                if (_output is IDisposable disposable) disposable.Dispose();
+            }
+            catch (Exception exception)
+            {
+                var previous = Error;
+                Volatile.Write(ref _error, previous is null ? exception : new AggregateException(previous, exception));
+            }
         }
     }
 
@@ -68,6 +102,5 @@ public sealed class DmxFrameService : IDisposable
         _stop.Cancel();
         _thread.Join();
         _stop.Dispose();
-        if (_output is IDisposable disposable) disposable.Dispose();
     }
 }

@@ -12,18 +12,24 @@ public sealed class FixtureProfile
         int? dimmerOffset = null,
         int? redOffset = null,
         int? greenOffset = null,
-        int? blueOffset = null)
+        int? blueOffset = null,
+        int? panOffset = null,
+        int? tiltOffset = null,
+        int? colourWheelOffset = null)
     {
         Id = id;
         Family = family;
         Manufacturer = manufacturer;
         Model = model;
         Mode = mode;
-        Channels = channels;
+        Channels = Array.AsReadOnly(channels.ToArray());
         DimmerOffset = dimmerOffset;
         RedOffset = redOffset;
         GreenOffset = greenOffset;
         BlueOffset = blueOffset;
+        PanOffset = panOffset;
+        TiltOffset = tiltOffset;
+        ColourWheelOffset = colourWheelOffset;
     }
 
     public string Id { get; }
@@ -37,6 +43,9 @@ public sealed class FixtureProfile
     public int? RedOffset { get; }
     public int? GreenOffset { get; }
     public int? BlueOffset { get; }
+    public int? PanOffset { get; }
+    public int? TiltOffset { get; }
+    public int? ColourWheelOffset { get; }
     public string DisplayName => $"{Manufacturer} {Model} · {Mode}";
 
     public override string ToString() => DisplayName;

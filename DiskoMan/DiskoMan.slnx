@@ -4,4 +4,5 @@
   <Project Path="Pcio.Lighting.Engine/Pcio.Lighting.Engine.csproj" />
   <Project Path="Pcio.Lighting.Enttec/Pcio.Lighting.Enttec.csproj" />
   <Project Path="Pcio.Lighting.Infrastructure/Pcio.Lighting.Infrastructure.csproj" />
+  <Project Path="Pcio.Lighting.Tests/Pcio.Lighting.Tests.csproj" />
 </Solution>

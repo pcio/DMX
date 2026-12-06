@@ -72,6 +72,82 @@ lightshow/
 | TMH-13     |    15 |            15–25 |
 | Tetra      |    26 | afhænger af mode |
 
+LLM = understands what the user wants
+Light Engine = knows how to achieve it
+DMX Driver = knows how to talk to the lamps
+
+                    USER
+                     │
+                     │ "Lav rødt lys"
+                     ▼
+              ┌──────────────┐
+              │   LANGUAGE         │   direkte kommandoer: sæt scene "scene1', blackout
+              │    MODEL           │   indirekte: sluk, kun rødt lys, skift mellem rødt og grønt, gør intervall længere, cirkl med spot, kun par, sluk spot,
+              └──────┬───────┘               hvid spot, pan down, rotate, gobo rød/grøn
+                     │
+                     │ intent / scene
+                     ▼
+              ┌──────────────┐
+              │ SHOW ENGINE  │        Brain: har hukommelse. Omsætter ny kommando + current state til ny fixture kommando
+              │              │
+              │ scenes       │         scene navn -færdig kodet - yaml?
+              │ groups       │         en eller flere fixtures
+              │ effects      │         blink frekvens, cyclisk farver, kombi farver, bevægelse, input mic, auto, rotate clockwise
+              │ transitions  │      
+              └──────┬───────┘
+                     │
+             many fixture commands
+                     │
+                     ▼
+              ┌──────────────┐
+              │ FIXTURE           │     Kender fixture codeings. (loaded fra yaml).
+              │ ABSTRACTION       │     Kan omsætte bevægelse til kommandoer i loop, sekvenser af farver colour1 + duration1, ... 
+              └──────┬───────┘
+                     │
+              DMX channel values
+                     │
+                     ▼
+              ┌──────────────┐
+              │ DMX ENGINE   	          omsætter colour til values, har adresser
+              └──────┬───────┘
+                     │
+                     ▼
+                 ENTTEC USB
+                     │
+          ┌──────────┼──────────┐
+          ▼          ▼          ▼
+        PAR #1     PAR #2     TMH/TETRA
+
+
+
+
+1. DMX layer
+Already working. ✅
+
+2. Fixture classes
+PAR100, TMH13, Tetra.
+
+3. Groups
+pars, moving, effects, all.
+
+4. Show Engine
+Colors, brightness, movement, effects, transitions.
+
+5. Scenes
+welcome, party, rock, calm, etc.
+
+6. State management
+Know what the lights are currently doing.
+
+7. LLM interface
+Natural language → structured show request.
+
+8. Voice input
+Speech → text → LLM → show engine.
+
+This architecture means your advanced lighting knowledge remains in your program, while the AI becomes the natural-language interface to it.
+
+And importantly, when we move it to the Raspberry Pi 5, almost none of the light-engine code needs to change. Only the LLM backend changes from your Windows Ollama installation to the local model on the Pi.
 
 
 
