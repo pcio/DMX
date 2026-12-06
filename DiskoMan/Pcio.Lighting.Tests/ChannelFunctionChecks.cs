@@ -83,13 +83,75 @@ internal static class ChannelFunctionChecks
             opened.Close();
         }));
         edits[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        console.SelectedFixture = console.Engine.Fixtures[2];
-        pump();
-        Check(!Find<Button>(owner).Any(button => Equals(button.Content, "EDIT") && button.IsVisible), "trial does not expose unrequested fixture editors");
+        foreach (var fixture in console.Engine.Fixtures.Skip(2))
+        {
+            console.SelectedFixture = fixture;
+            pump();
+            var fixtureEdits = Find<Button>(owner).Where(button => Equals(button.Content, "EDIT") && button.IsVisible).ToArray();
+            Check(fixtureEdits.Length == fixture.ChannelCount, "all moving-head and Tetra channels expose editors");
+            foreach (var edit in fixtureEdits)
+            {
+                var editedChannel = (FixtureChannelState)edit.DataContext;
+                var oldValue = editedChannel.Value;
+                owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+                {
+                    var opened = Application.Current.Windows.OfType<ChannelFunctionWindow>().Single();
+                    var editor = (ChannelFunctionViewModel)opened.DataContext;
+                    Check(opened.Owner == owner && editor.Name == editedChannel.Name, "fixture editor opens correct channel");
+                    Check(editor.Functions.SequenceEqual(editedChannel.Definition.Ranges), "fixture table uses exact profile ranges");
+                    if (editor.HasFunctions)
+                    {
+                        var table = (ListBox)opened.FindName("FunctionTable");
+                        var scroll = Find<ScrollViewer>(table).Single();
+                        Check(scroll.ScrollableHeight < 1, $"all rows visible without scrolling for {fixture.Name} / {editor.Name}");
+                        Check(table.ItemContainerGenerator.ContainerFromIndex(editor.Functions.Count - 1) is ListBoxItem last && last.IsVisible, "last function row realized and visible");
+                    }
+                    if (editor.HasFunctions)
+                        ((ListBox)opened.FindName("FunctionTable")).SelectedItem = editor.Functions.Last();
+                    else
+                        ((RotaryValueControl)opened.FindName("ValueWheel")).SetCurrentValue(RotaryValueControl.ValueProperty, editor.Maximum);
+                    pump();
+                    Check(editedChannel.Value == editor.Value && console.MasterDimmer == 0, "fixture edits apply live without raising master");
+                    Check(editor.SelectedFunction == editor.Functions.FirstOrDefault(range => editor.Value >= range.Minimum && editor.Value <= range.Maximum), "fixture selected range matches live value");
+                    opened.Close();
+                }));
+                edit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                editedChannel.Value = oldValue;
+            }
+        }
         console.SelectedFixture = console.Engine.Fixtures[0];
+        pump();
+        Check(console.ChannelControls[0].Offset == console.SelectedFixture.Profile.DimmerOffset, "fixture dimmer is first displayed slider");
+        Check(console.SelectedFixture.Channels[0].Offset == 0, "display order does not change DMX offsets");
+        var clear = Find<Button>(owner).First(button => Equals(button.Content, "CLEAR") && button.IsVisible);
+        var clearedChannel = (FixtureChannelState)clear.DataContext;
+        clearedChannel.Value = 100;
+        clear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(clearedChannel.Value == 0, "Clear button sets exact zero");
+        var rawSlider = Find<Slider>(owner).First(slider => ReferenceEquals(slider.DataContext, clearedChannel));
+        owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+        {
+            var opened = Application.Current.Windows.OfType<ChannelFunctionWindow>().Single();
+            Check(((ChannelFunctionViewModel)opened.DataContext).Name == clearedChannel.Name, "right click opens matching channel editor");
+            opened.Close();
+        }));
+        var rightClick = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = UIElement.PreviewMouseRightButtonUpEvent };
+        rawSlider.RaiseEvent(rightClick);
+        Check(rightClick.Handled, "right click is consumed");
+        console.SelectedProfile = console.ProfileOptions.Single(profile => profile.Mode == "3-channel");
+        pump();
+        Check(console.HasFixtureReset, "no dimmer exposes reset");
+        foreach (var component in console.SelectedFixture.Channels) component.Value = 125;
+        var reset = Find<Button>(owner).Single(button => Equals(button.Content, "RESET FIXTURE TO ZERO") && button.IsVisible);
+        var otherValues = console.Engine.Fixtures[1].Channels.Select(item => item.Value).ToArray();
+        reset.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(console.SelectedFixture.Channels.All(item => item.Value == 0) && console.Engine.Fixtures[1].Channels.Select(item => item.Value).SequenceEqual(otherValues), "Reset clears only selected fixture");
+        console.SelectedProfile = console.ProfileOptions.Single(profile => profile.Mode == "7-channel");
+        channel = console.SelectedFixture.Channels[4];
         channel.Value = 0;
         pump();
-        Console.WriteLine("PASS: PAR live modal function tables, cross-range rotary input, Cancel/outside dismissal, removed tooltips, colour synchronization and blackout preservation.");
+        Check(!console.HasFixtureReset && console.ChannelControls[0].Offset == 3, "mode switch restores dimmer-first ordering without reset");
+        Console.WriteLine("PASS: PAR/TMH/Tetra live modal channel editors, profile function tables, cross-range rotary input, Cancel/outside dismissal, colour synchronization and master preservation.");
     }
 
     private static IEnumerable<T> Find<T>(DependencyObject root) where T : DependencyObject

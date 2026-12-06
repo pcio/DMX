@@ -10,10 +10,11 @@
     <Border x:Name="OutsideArea" Background="#80000000" MouseLeftButtonDown="OutsideArea_Click" />
     <Border x:Name="DialogPanel" Width="600" Height="620" Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#151B26" CornerRadius="12" BorderBrush="#354257" BorderThickness="1">
     <Grid Margin="20">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="190" /></Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,12">
+        <StackPanel Grid.ColumnSpan="2" Margin="0,0,0,12">
             <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="SemiBold" />
             <TextBlock Text="{Binding Description}" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap" />
             <TextBlock Text="Changes apply immediately. Cancel or click outside to close; live changes are kept." FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0" />
@@ -25,7 +26,7 @@
                 <TextBlock Text="DMX VALUES" FontWeight="Bold" Margin="8" />
                 <TextBlock Grid.Column="1" Text="FUNCTION - CLICK TO SELECT" FontWeight="Bold" Margin="8" />
             </Grid>
-            <ListBox x:Name="FunctionTable" Grid.Row="1" ItemsSource="{Binding Functions}" SelectedItem="{Binding SelectedFunction, Mode=TwoWay}" Background="#111722" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Channel functions">
+            <ListBox x:Name="FunctionTable" Grid.Row="1" ItemsSource="{Binding Functions}" SelectedItem="{Binding SelectedFunction, Mode=TwoWay}" Background="#111722" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.IsVirtualizing="False" AutomationProperties.Name="Channel functions">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Grid>
@@ -41,13 +42,13 @@
                 </ListBox.ItemTemplate>
             </ListBox>
         </Grid>
-        <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,0,0,12">
+        <StackPanel x:Name="RotaryPanel" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,0,0,12">
             <controls:RotaryValueControl x:Name="ValueWheel" Width="140" Height="140" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Value="{Binding Value, Mode=TwoWay}" AutomationProperties.Name="Channel value wheel" />
             <TextBlock Text="{Binding BoundsLabel}" HorizontalAlignment="Center" FontFamily="Consolas" Margin="0,5,0,0" />
             <TextBlock Text="{Binding ValueDescription}" HorizontalAlignment="Center" Foreground="{StaticResource AccentBrush}" Margin="0,5,0,0" />
-            <TextBlock Text="Drag up/down or use the mouse wheel. Shift = 10 values." FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0" />
+            <TextBlock Text="Drag up/down or use the mouse wheel. Shift = 10 values." TextWrapping="Wrap" Width="170" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0" />
         </StackPanel>
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="CancelButton" Content="CANCEL" IsCancel="True" Click="Cancel_Click" MinWidth="100" />
         </StackPanel>
     </Grid>

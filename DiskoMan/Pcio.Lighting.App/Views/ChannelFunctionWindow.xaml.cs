@@ -9,20 +9,24 @@ public partial class ChannelFunctionWindow : Window
     public ChannelFunctionWindow(FixtureChannelState channel)
     {
         InitializeComponent();
+        Title = $"Channel control - {channel.Name}";
         DataContext = new ChannelFunctionViewModel(channel);
-        var panelHeight = channel.Definition.Ranges.Count == 0 ? 480 : 620;
         Loaded += (_, _) =>
         {
-            if (Owner is not null)
+            var workArea = SystemParameters.WorkArea;
+            Left = workArea.Left;
+            Top = workArea.Top;
+            Width = workArea.Width;
+            Height = workArea.Height;
+            DialogPanel.Width = Math.Min(820, Math.Max(1, Width - 32));
+            if (channel.Definition.Ranges.Count == 0)
             {
-                var bounds = Owner.RestoreBounds;
-                Left = Owner.WindowState == WindowState.Maximized ? SystemParameters.WorkArea.Left : bounds.Left;
-                Top = Owner.WindowState == WindowState.Maximized ? SystemParameters.WorkArea.Top : bounds.Top;
-                Width = Owner.ActualWidth;
-                Height = Owner.ActualHeight;
+                System.Windows.Controls.Grid.SetColumn(RotaryPanel, 0);
+                System.Windows.Controls.Grid.SetColumnSpan(RotaryPanel, 2);
             }
-            DialogPanel.Width = Math.Min(600, Math.Max(1, Width - 32));
-            DialogPanel.Height = Math.Min(panelHeight, Math.Max(1, Height - 32));
+            DialogPanel.Height = double.NaN;
+            DialogPanel.Measure(new Size(DialogPanel.Width, double.PositiveInfinity));
+            DialogPanel.Height = Math.Min(Math.Max(480, DialogPanel.DesiredSize.Height), Math.Max(1, Height - 32));
         };
     }
 

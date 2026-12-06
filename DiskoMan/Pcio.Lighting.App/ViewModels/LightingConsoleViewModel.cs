@@ -12,6 +12,7 @@ public sealed class LightingConsoleViewModel : ObservableModel
     private FixtureInstance? _selectedFixture;
     private FixtureProfile? _selectedProfile;
     private LightingScene? _selectedScene;
+    private IReadOnlyList<FixtureChannelState> _displayedChannels = [];
     private bool _recallAtFullMaster;
     private string _sceneName = string.Empty;
     private string _addressText = string.Empty;
@@ -104,6 +105,21 @@ public sealed class LightingConsoleViewModel : ObservableModel
     public ObservableCollection<LightingScene> Scenes { get; }
     public OutputConnectionViewModel Output { get; }
     public FixtureControlsViewModel Controls { get; }
+    public IReadOnlyList<FixtureChannelState> ChannelControls => SelectedFixture?.Channels
+        .OrderBy(channel => channel.Offset == SelectedFixture.Profile.DimmerOffset ? 0 : 1).ThenBy(channel => channel.Offset).ToArray() ?? [];
+    public bool HasFixtureReset => SelectedFixture is not null && SelectedFixture.Profile.DimmerOffset is null;
+
+    public bool ResetSelectedFixture()
+    {
+        if (SelectedFixture is null) return false;
+        if (SelectedFixture.Channels.Any(channel => channel.Definition.Minimum > 0))
+        {
+            StatusMessage = "Cannot reset this fixture to zero: its profile requires nonzero minimum values.";
+            return false;
+        }
+        Engine.SetChannelValues(SelectedFixture, SelectedFixture.Channels.ToDictionary(channel => channel.Offset, _ => 0));
+        return true;
+    }
 
     public FixtureInstance? SelectedFixture
     {
@@ -116,6 +132,9 @@ public sealed class LightingConsoleViewModel : ObservableModel
                 AddressText = value?.StartAddress.ToString() ?? string.Empty;
                 RefreshProfileOptions();
                 OnPropertyChanged(nameof(SelectedProfile));
+                _displayedChannels = ChannelControls;
+                OnPropertyChanged(nameof(ChannelControls));
+                OnPropertyChanged(nameof(HasFixtureReset));
                 Controls.Refresh(value);
             }
         }
@@ -413,6 +432,12 @@ public sealed class LightingConsoleViewModel : ObservableModel
         OnPropertyChanged(nameof(MasterDimmerPercent));
         OnPropertyChanged(nameof(LightingSummary));
         OnPropertyChanged(nameof(PatchSummary));
+        if (SelectedFixture is not null && !ChannelControls.SequenceEqual(_displayedChannels))
+        {
+            _displayedChannels = ChannelControls;
+            OnPropertyChanged(nameof(ChannelControls));
+            OnPropertyChanged(nameof(HasFixtureReset));
+        }
         Controls.Refresh(SelectedFixture);
     }
 }

@@ -6,6 +6,7 @@
         xmlns:controls="clr-namespace:Pcio.Lighting.App.Controls"
         mc:Ignorable="d"
         Title="PCIO Lighting" Height="850" Width="1440" MinHeight="700" MinWidth="1120"
+        Icon="/Pcio.Lighting.App;component/Resources/LightingConsole.ico"
         Background="#0D1119" Foreground="#E9EDF5" WindowStartupLocation="CenterScreen">
     <Grid Margin="20">
         <Grid.RowDefinitions>
@@ -146,7 +147,15 @@
                             <StackPanel>
                             <controls:FixtureControls DataContext="{Binding Controls}" />
                             <TextBlock Text="RAW DMX CHANNELS" FontSize="11" FontWeight="Bold" Margin="0,2,0,10" />
-                            <ItemsControl ItemsSource="{Binding SelectedFixture.Channels}">
+                            <Button Content="RESET FIXTURE TO ZERO" Click="ResetFixture_Click" Margin="0,0,0,10" ToolTip="Set all fixture channels to zero. This is not a guaranteed blackout for every effect.">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers><DataTrigger Binding="{Binding HasFixtureReset}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <ItemsControl ItemsSource="{Binding ChannelControls}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border Background="#1A212D" CornerRadius="9" Padding="12,9" Margin="0,0,0,7">
@@ -162,19 +171,9 @@
                                                     <TextBlock Text="{Binding ValueDescription}" Foreground="{StaticResource AccentBrush}" FontSize="10" MinWidth="72" TextAlignment="Right" Margin="8,0,0,0" />
                                                 </StackPanel>
                                                 <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,0">
-                                                    <Button DockPanel.Dock="Right" Content="EDIT" Click="ChannelFunction_Click" Padding="10,4" Margin="8,0,0,0" ToolTip="Open a function table or rotary value control">
-                                                        <Button.Style>
-                                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding DataContext.SelectedFixture.Profile.Family, RelativeSource={RelativeSource AncestorType=Window}}" Value="QTX PAR-100">
-                                                                        <Setter Property="Visibility" Value="Visible" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Button.Style>
-                                                    </Button>
-                                                    <Slider Minimum="{Binding Definition.Minimum}" Maximum="{Binding Definition.Maximum}" Value="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsMoveToPointEnabled="True" PreviewMouseWheel="Slider_PreviewMouseWheel" />
+                                                    <Button DockPanel.Dock="Left" Content="CLEAR" Click="ClearChannel_Click" Padding="10,4" Margin="0,0,8,0" ToolTip="Set this channel to zero (only when allowed by its profile)." />
+                                                    <Button DockPanel.Dock="Right" Content="EDIT" Click="ChannelFunction_Click" Padding="10,4" Margin="8,0,0,0" ToolTip="Open a function table or rotary value control" />
+                                                    <Slider Minimum="{Binding Definition.Minimum}" Maximum="{Binding Definition.Maximum}" Value="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsMoveToPointEnabled="True" PreviewMouseWheel="Slider_PreviewMouseWheel" PreviewMouseRightButtonUp="ChannelSlider_RightClick" />
                                                 </DockPanel>
                                             </Grid>
                                         </Border>

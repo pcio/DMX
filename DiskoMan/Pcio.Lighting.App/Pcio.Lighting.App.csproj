@@ -8,7 +8,11 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>Pcio.Lighting.App</RootNamespace>
     <AssemblyName>Pcio.Lighting.App</AssemblyName>
+    <ApplicationIcon>Resources\LightingConsole.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Resources\LightingConsole.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Pcio.Lighting.Core\Pcio.Lighting.Core.csproj" />
     <ProjectReference Include="..\Pcio.Lighting.Engine\Pcio.Lighting.Engine.csproj" />

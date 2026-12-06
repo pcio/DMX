@@ -102,6 +102,30 @@ public partial class LightingConsoleWindow : Window
             new ChannelFunctionWindow(channel) { Owner = this }.ShowDialog();
     }
 
+    private void ChannelSlider_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is Slider { DataContext: Pcio.Lighting.Core.Domain.FixtureChannelState channel })
+            new ChannelFunctionWindow(channel) { Owner = this }.ShowDialog();
+    }
+
+    private void ClearChannel_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: Pcio.Lighting.Core.Domain.FixtureChannelState channel }) return;
+        if (channel.Definition.Minimum > 0)
+        {
+            MessageBox.Show(this, "This profile does not allow zero for this channel.", "Clear channel", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        channel.Value = 0;
+    }
+
+    private void ResetFixture_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.ResetSelectedFixture())
+            MessageBox.Show(this, ViewModel.StatusMessage, "Reset fixture", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
     private async void RefreshDevices_Click(object sender, RoutedEventArgs e) => await ViewModel.Output.RefreshDevicesAsync();
 
     private async void ConnectUsb_Click(object sender, RoutedEventArgs e) => await ViewModel.Output.ConnectAsync();
