@@ -1,0 +1,15 @@
+﻿<Application x:Class="Pcio.Lighting.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:Pcio.Lighting.App.Converters"
+             StartupUri="Views/LightingConsole.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/LightingTheme.xaml" />
+                <ResourceDictionary Source="Themes/ReadableControls.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <converters:HexColorToBrushConverter x:Key="HexColorToBrushConverter" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

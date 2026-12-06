@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Pcio.Lighting.App</RootNamespace>
+    <AssemblyName>Pcio.Lighting.App</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pcio.Lighting.Core\Pcio.Lighting.Core.csproj" />
+    <ProjectReference Include="..\Pcio.Lighting.Engine\Pcio.Lighting.Engine.csproj" />
+    <ProjectReference Include="..\Pcio.Lighting.Infrastructure\Pcio.Lighting.Infrastructure.csproj" />
+    <ProjectReference Include="..\Pcio.Lighting.Enttec\Pcio.Lighting.Enttec.csproj" />
+  </ItemGroup>
+
+</Project>

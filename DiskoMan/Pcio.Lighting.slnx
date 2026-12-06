@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Pcio.Lighting.App\Pcio.Lighting.App.csproj" />
+  <Project Path="Pcio.Lighting.Core\Pcio.Lighting.Core.csproj" />
+  <Project Path="Pcio.Lighting.Engine\Pcio.Lighting.Engine.csproj" />
+  <Project Path="Pcio.Lighting.Enttec/Pcio.Lighting.Enttec.csproj" />
+  <Project Path="Pcio.Lighting.Infrastructure\Pcio.Lighting.Infrastructure.csproj" />
+</Solution>

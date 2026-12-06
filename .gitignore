@@ -1,2 +1,12 @@
 *.pyc
 
+# Visual Studio and .NET build artifacts
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+
+# Local verification and session artifacts
+DiskoMan/session-state/
+
