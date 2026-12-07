@@ -84,7 +84,7 @@ public sealed class ShowEditorWindow : Window
     }
     private bool HasUnsaved => _editor.IsDirty || _editor.Show is not null && _name.Text.Trim() != _editor.Show.Name;
     private void UpdateStatus() => _status.Text = _editor.Show is null ? "Create or load a show. Editing is offline."
-        : $"{_editor.Show.States.Count} states · {_editor.Show.Transitions.Count} transitions{(HasUnsaved ? " · unsaved" : "")}\nShow playback is not yet available.";
+        : $"{_editor.Show.States.Count} states · {_editor.Show.Transitions.Count} transitions{(HasUnsaved ? " · unsaved" : "")}\nSave the show to play it from the player workspace.";
     private void RefreshTransitions()
     {
         _transitions.ItemsSource = null;

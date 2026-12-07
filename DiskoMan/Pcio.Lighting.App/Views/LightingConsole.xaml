@@ -187,7 +187,7 @@
             </Border>
 
             <Border Grid.Column="4" Background="{StaticResource PanelBrush}" CornerRadius="14" Padding="12">
-                <TabControl Background="Transparent" BorderThickness="0">
+                <TabControl x:Name="ConsoleTabs" Background="Transparent" BorderThickness="0">
                     <TabItem Header="STATE">
                         <Grid Margin="5,10,5,5">
                             <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>

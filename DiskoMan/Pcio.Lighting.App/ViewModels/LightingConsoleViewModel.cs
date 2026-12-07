@@ -23,7 +23,8 @@ public sealed class LightingConsoleViewModel : ObservableModel
     private LightingSettings _settings = new();
 
     public LightingConsoleViewModel(DmxOutputCoordinator? engine = null, SettingsRepository? settingsRepository = null,
-        FixtureProfileRepository? profileRepository = null)
+        FixtureProfileRepository? profileRepository = null,
+        Func<DmxOutputCoordinator, LightingSettings, Action, OutputConnectionViewModel>? outputFactory = null)
     {
         _profileRepository = profileRepository ?? new FixtureProfileRepository();
         string? profileError = null;
@@ -52,7 +53,8 @@ public sealed class LightingConsoleViewModel : ObservableModel
             StatusMessage = $"Could not load custom profiles: {profileError}. Built-in profiles are active; automatic USB connection is disabled.";
         }
         Engine.StateChanged += Engine_StateChanged;
-        Output = new OutputConnectionViewModel(Engine, settings: _settings, saveSettings: PersistSettings);
+        Output = outputFactory is null ? new OutputConnectionViewModel(Engine, settings: _settings, saveSettings: PersistSettings)
+            : outputFactory(Engine, _settings, PersistSettings);
         SelectedFixture = Engine.Fixtures[0];
     }
 

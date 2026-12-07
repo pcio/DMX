@@ -19,6 +19,9 @@ internal static class Program
         ShowChecks.Run();
         ShowRunnerChecks.Run();
         ShowReadinessChecks.Run();
+        OfflinePlayerChecks.Run();
+        ShowFrameChecks.Run();
+        ShowPlaybackChecks.Run();
         CheckTransport();
         CheckWorker();
         CheckSceneRecall();
@@ -124,6 +127,7 @@ internal static class Program
         GraphicalControlChecks.Run(window, vm, Pump);
         ChannelFunctionChecks.Run(window, vm, Pump);
         ShowEditorChecks.Run(window, vm, Pump);
+        ShowPlayerWindowChecks.Run(window, Pump);
         vm.SelectedFixture = vm.Engine.Fixtures[1];
         Pump();
         CheckProfileDisplay(profileSelector, vm);

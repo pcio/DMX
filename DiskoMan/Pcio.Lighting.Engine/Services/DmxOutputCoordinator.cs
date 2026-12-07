@@ -196,6 +196,25 @@ public sealed class DmxOutputCoordinator
 
     public void TransmitFrame() => _output.SendFrame(_values);
 
+    public void ApplyShowValues(IReadOnlyList<FixtureSceneState> values)
+    {
+        var frame = new ShowFrameComposer(Fixtures).ComposeRawFrame(values);
+        _updatingChannels = true;
+        try
+        {
+            foreach (var fixture in Fixtures)
+                for (var offset = 0; offset < fixture.ChannelCount; offset++)
+                    fixture.Channels[offset].Value = frame[fixture.StartAddress - 1 + offset];
+        }
+        finally { _updatingChannels = false; }
+        foreach (var fixture in Fixtures)
+        {
+            WriteFixtureOutput(fixture);
+            RefreshFixture(fixture);
+        }
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void SetChannelValues(FixtureInstance fixture, IReadOnlyDictionary<int, int> values)
     {
         if (!Fixtures.Contains(fixture)) throw new ArgumentException("The fixture is not in this rig.", nameof(fixture));

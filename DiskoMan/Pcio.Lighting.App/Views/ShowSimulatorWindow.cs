@@ -13,6 +13,7 @@ namespace Pcio.Lighting.App.Views;
 public sealed class ShowSimulatorWindow : Window
 {
     private readonly ShowRunner _runner;
+    private readonly OfflineShowPlayer _player;
     private readonly IReadOnlyDictionary<string, FixtureProfile> _profiles;
     private readonly IReadOnlyDictionary<string, string> _names;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
@@ -23,11 +24,12 @@ public sealed class ShowSimulatorWindow : Window
     private readonly TextBlock _warnings = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Goldenrod, Margin = new Thickness(0, 6, 0, 6) };
     private readonly Button _play = new() { Content = "PLAY" };
     private readonly Button _manual = new() { Content = "MANUAL TRIGGER", Margin = new Thickness(8, 0, 0, 0) };
-    private bool _running;
+    private bool IsRunning => _player.State == OfflinePlayerState.Playing;
 
     public ShowSimulatorWindow(ShowEditorViewModel editor, ShowRunner runner, IEnumerable<FixtureProfile> profiles, IEnumerable<FixtureInstance> fixtures)
     {
         _runner = runner;
+        _player = new OfflineShowPlayer(runner);
         _profiles = profiles.ToDictionary(profile => profile.Id);
         _names = fixtures.ToDictionary(fixture => fixture.Id, fixture => fixture.Name);
         Title = "Show simulator - offline"; Width = 1200; Height = 800; MinWidth = 750; MinHeight = 500;
@@ -59,24 +61,33 @@ public sealed class ShowSimulatorWindow : Window
 
     private void Toggle()
     {
-        if (_running) { Tick(); Stop(); }
-        else { _running = true; _clock.Restart(); _timer.Start(); Run(() => _runner.Advance(0)); }
+        if (IsRunning)
+        {
+            Tick();
+            if (IsRunning) _player.Pause();
+            _timer.Stop(); _clock.Stop();
+        }
+        else
+        {
+            Run(() => { if (_player.State == OfflinePlayerState.Paused) _player.Resume(); else _player.Start(); });
+            if (IsRunning) { _clock.Restart(); _timer.Start(); }
+        }
         Refresh();
     }
-    private void Stop() { _running = false; _timer.Stop(); _clock.Stop(); }
-    private void Reset() { Stop(); _runner.Reset(); Refresh(); }
+    private void Stop() { _timer.Stop(); _clock.Stop(); _player.Stop(); }
+    private void Reset() { Stop(); Refresh(); }
     private void Tick()
     {
-        if (!_running) return;
+        if (!IsRunning) return;
         var seconds = _clock.Elapsed.TotalSeconds; _clock.Restart();
-        Run(() => _runner.Advance(seconds)); Refresh();
+        Run(() => _player.Advance(seconds)); Refresh();
     }
     private void Manual()
     {
-        if (!_running) return;
+        if (!IsRunning) return;
         Tick();
-        if (!_running) return;
-        Run(() => _runner.TriggerManual()); Refresh();
+        if (!IsRunning) return;
+        Run(() => _player.TriggerManual()); Refresh();
     }
     private void Run(Action action)
     {
@@ -89,10 +100,10 @@ public sealed class ShowSimulatorWindow : Window
     }
     private void Refresh()
     {
-        _play.Content = _running ? "PAUSE" : "PLAY";
-        _manual.IsEnabled = _running && _runner.AvailableTrigger == ShowTrigger.Manual;
+        _play.Content = IsRunning ? "PAUSE" : "PLAY";
+        _manual.IsEnabled = IsRunning && _runner.AvailableTrigger == ShowTrigger.Manual;
         var progress = _runner.ActiveTransitionId.HasValue ? $" · {_runner.TransitionProgress:P0}" : $" · held {_runner.ElapsedSeconds:F1}s";
-        _status.Text = $"{(_running ? "Running" : "Paused")} · {_runner.CurrentStateName} · visit {_runner.CurrentVisit} · {_runner.Status}{progress}";
+        _status.Text = $"{(IsRunning ? "Running" : "Paused")} · {_runner.CurrentStateName} · visit {_runner.CurrentVisit} · {_runner.Status}{progress}";
         _warnings.Text = string.Join("\n", _runner.Warnings);
         _canvas.ActiveStateId = _runner.CurrentStateId; _canvas.ActiveTransitionId = _runner.ActiveTransitionId; _canvas.Refresh();
         _fixtures.Children.Clear();

@@ -1,8 +1,7 @@
 ﻿<Application x:Class="Pcio.Lighting.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:converters="clr-namespace:Pcio.Lighting.App.Converters"
-             StartupUri="Views/LightingConsole.xaml">
+             xmlns:converters="clr-namespace:Pcio.Lighting.App.Converters">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>

@@ -20,7 +20,6 @@ public sealed class ShowReadinessWindow : Window
         var root = new DockPanel { Margin = new Thickness(18) }; Content = root;
         var header = new StackPanel(); DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
         header.Children.Add(new TextBlock { Text = "SHOW READINESS · OFFLINE", FontSize = 19, FontWeight = FontWeights.Bold });
-        header.Children.Add(new TextBlock { Text = "Checks the current draft and current rig patch. This is not a hardware safety certification; playback is not available. Select an issue and choose Show on diagram.", TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightGray, Margin = new Thickness(0, 5, 0, 8) });
         header.Children.Add(new TextBlock { Text = $"{issues.Count(issue => issue.Severity == ShowIssueSeverity.Error)} errors · {issues.Count(issue => issue.Severity == ShowIssueSeverity.Warning)} warnings" + (issues.Count == 0 ? " · No issues detected by these checks." : ""), Margin = new Thickness(0, 0, 0, 8) });
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
         DockPanel.SetDock(footer, Dock.Bottom); root.Children.Add(footer);

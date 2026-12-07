@@ -56,7 +56,7 @@ internal static class ShowReadinessChecks
         var overlapping = ShowTransitionBuilder.Create(a, b, 1, [profile]); overlapping.MinimumVisit = 3;
         show.Transitions.Add(overlapping);
         Check(ShowReadiness.Analyze(show, [profile], [live]).Any(issue => issue.Severity == ShowIssueSeverity.Error && issue.Message.Contains("overlap")), "invalid branch structure reported");
-        Console.WriteLine("PASS: show readiness profile, patch, transition, branch, cycle and safety diagnostics.");
+        
     }
     private static void Check(bool value, string message) { if (!value) throw new InvalidOperationException(message); }
 }

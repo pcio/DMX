@@ -16,11 +16,12 @@ public partial class LightingConsoleWindow : Window
 
     public LightingConsoleWindow() : this(new LightingConsoleViewModel()) { }
 
-    public LightingConsoleWindow(LightingConsoleViewModel viewModel)
+    public LightingConsoleWindow(LightingConsoleViewModel viewModel, bool ownsOutput = true, bool showUsb = false)
     {
         InitializeComponent();
         ViewModel = viewModel;
         DataContext = ViewModel;
+        if (showUsb) ConsoleTabs.SelectedIndex = 4;
 
         _outputTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
         _outputTimer.Tick += (_, _) => ViewModel.Output.RefreshStatus();
@@ -28,6 +29,7 @@ public partial class LightingConsoleWindow : Window
         Loaded += async (_, _) => await ViewModel.Output.InitializeAsync();
         Closing += async (_, e) =>
         {
+            if (!ownsOutput) { _outputTimer.Stop(); return; }
             if (_shutdownComplete) return;
             e.Cancel = true;
             if (_closing) return;

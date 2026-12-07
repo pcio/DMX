@@ -110,6 +110,14 @@ public sealed class OutputConnectionViewModel : ObservableModel
         && !string.IsNullOrWhiteSpace(SelectedDevice.SerialNumber);
     public bool CanDisconnect => !_busy && _hardwareSelected && !_stopped;
     public bool CanEditPatch => !_hardwareSelected && !_busy && !_stopped;
+    public bool IsHardwareActive => !_busy && !_stopped && _hardwareSelected && _service.IsRunning && _service.FrameCount > 0;
+    public bool IsHardwareConnecting => !_busy && !_stopped && _hardwareSelected && _service.Error is null && _service.FrameCount == 0 && _service.IsRunning;
+    public Exception? OutputError => _service.Error;
+
+    public void ReportStartupTimeout()
+    {
+        if (IsHardwareConnecting) Message = "The adapter did not send a frame within five seconds. Check the USB connection; output may still be starting.";
+    }
 
     private void NotifyAvailability()
     {
@@ -132,6 +140,7 @@ public sealed class OutputConnectionViewModel : ObservableModel
         }
         else if (_hardwareSelected && _frameCount > 0)
         {
+            if (Status == "USB CONNECTING") Message = "USB output is active. Check fixture modes and addresses before raising the master.";
             Status = "USB OUTPUT ACTIVE";
             if (!_connectionRemembered && SelectedDevice is { } device)
             {

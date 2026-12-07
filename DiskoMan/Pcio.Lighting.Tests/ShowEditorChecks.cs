@@ -29,6 +29,34 @@ internal static class ShowEditorChecks
             editor.Save("Renamed");
             editor.RefreshLibrary();
             Check(!editor.IsDirty && editor.Library.Count == 1, "show save and library");
+            var playerProfiles = new FixtureProfileRepository(Path.Combine(directory, "profiles"));
+            var playerConsole = new LightingConsoleViewModel(new DmxOutputCoordinator(), new SettingsRepository(Path.Combine(directory, "settings", "player.json")), playerProfiles,
+                (rig, settings, save) => new OutputConnectionViewModel(rig, _ => new SimulatedDmxOutput(), settings, () => { }, () => []));
+            var initialize = playerConsole.Output.InitializeAsync();
+            while (!initialize.IsCompleted) pump();
+            initialize.GetAwaiter().GetResult();
+            playerConsole.Output.SelectedDevice = new Pcio.Lighting.Enttec.FtdiDeviceInfo("fake", "fake", 0x04036001, false);
+            playerConsole.Output.ConfirmedAdapter = true;
+            var connect = playerConsole.Output.ConnectAsync();
+            while (!connect.IsCompleted || !playerConsole.Output.IsHardwareActive) pump();
+            connect.GetAwaiter().GetResult();
+            var playerWindow = new ShowPlayerWindow(repository, playerProfiles, playerConsole) { Owner = owner };
+            owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                var list = Find<System.Windows.Controls.ListBox>(playerWindow).Single();
+                Check(list.Items.Count == 1 && IsDark(list.Background), "player loads saved shows with readable list");
+                list.SelectedIndex = 0;
+                owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+                {
+                    var preview = Application.Current.Windows.OfType<ShowSimulatorWindow>().Single();
+                    Check(preview.Owner == playerWindow && Find<ShowCanvas>(preview).Single().ActiveStateId == first.Id, "saved show launches offline preview");
+                    preview.Close();
+                }));
+                Find<System.Windows.Controls.Button>(playerWindow).Single(button => Equals(button.Content, "PREVIEW SELECTED SHOW")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                Check(console.Engine.SnapshotUniverse().SequenceEqual(original) && console.MasterDimmer == master, "player preview cannot alter live output");
+                playerWindow.Close();
+            }));
+            playerWindow.ShowDialog();
             var id = editor.Show!.Id;
             editor.Load(id);
             Check(editor.Show!.Name == "Renamed" && editor.Show.States[0].X == -400 && editor.Show.States[0].Width == 300, "canvas geometry persisted");
