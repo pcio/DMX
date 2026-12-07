@@ -16,6 +16,9 @@ internal static class Program
     private static void Main()
     {
         FixtureProfileChecks.Run();
+        ShowChecks.Run();
+        ShowRunnerChecks.Run();
+        ShowReadinessChecks.Run();
         CheckTransport();
         CheckWorker();
         CheckSceneRecall();
@@ -120,6 +123,7 @@ internal static class Program
         var profileSelector = Descendants<ComboBox>(window).Single(selector => selector.Name == "ProfileSelector");
         GraphicalControlChecks.Run(window, vm, Pump);
         ChannelFunctionChecks.Run(window, vm, Pump);
+        ShowEditorChecks.Run(window, vm, Pump);
         vm.SelectedFixture = vm.Engine.Fixtures[1];
         Pump();
         CheckProfileDisplay(profileSelector, vm);

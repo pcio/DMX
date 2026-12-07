@@ -29,9 +29,11 @@
     </Style>
     <Style TargetType="ListBox">
         <Setter Property="Foreground" Value="#E9EDF5" />
+        <Setter Property="Background" Value="#111722" />
     </Style>
     <Style TargetType="ListView">
         <Setter Property="Foreground" Value="#E9EDF5" />
+        <Setter Property="Background" Value="#111722" />
     </Style>
     <Style x:Key="DarkListItemStyle" TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="#E9EDF5" />

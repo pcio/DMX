@@ -1,4 +1,5 @@
 using System.Windows;
+using Pcio.Lighting.App.Controls;
 using Pcio.Lighting.App.ViewModels;
 using Pcio.Lighting.Core.Domain;
 
@@ -11,14 +12,11 @@ public partial class ChannelFunctionWindow : Window
         InitializeComponent();
         Title = $"Channel control - {channel.Name}";
         DataContext = new ChannelFunctionViewModel(channel);
+        PointerMonitorPlacement.Configure(this, fillWorkArea: true);
         Loaded += (_, _) =>
         {
-            var workArea = SystemParameters.WorkArea;
-            Left = workArea.Left;
-            Top = workArea.Top;
-            Width = workArea.Width;
-            Height = workArea.Height;
-            DialogPanel.Width = Math.Min(820, Math.Max(1, Width - 32));
+            UpdateLayout();
+            DialogPanel.Width = Math.Min(820, Math.Max(1, ActualWidth - 32));
             if (channel.Definition.Ranges.Count == 0)
             {
                 System.Windows.Controls.Grid.SetColumn(RotaryPanel, 0);
@@ -26,7 +24,7 @@ public partial class ChannelFunctionWindow : Window
             }
             DialogPanel.Height = double.NaN;
             DialogPanel.Measure(new Size(DialogPanel.Width, double.PositiveInfinity));
-            DialogPanel.Height = Math.Min(Math.Max(480, DialogPanel.DesiredSize.Height), Math.Max(1, Height - 32));
+            DialogPanel.Height = Math.Min(Math.Max(480, DialogPanel.DesiredSize.Height), Math.Max(1, ActualHeight - 32));
         };
     }
 

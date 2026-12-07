@@ -474,7 +474,7 @@ A malformed custom library produces a visible error, falls back explicitly to pa
 
 ## 16. Graphical colour and movement controls
 
-The first Phase 5 UI increment sits above **Raw DMX channels** in the selected fixture's scrollable control panel. Controls are implemented in `Pcio.Lighting.App\Controls`, with profile-aware state in `FixtureControlsViewModel` and WPF-independent HSV conversion in the engine's `ColorManager`.
+The first Phase 5 UI increment sits above **Raw DMX channels** in the selected fixture's scrollable control panel. Controls are implemented in `Pcio.Lighting.App\Controls`, with profile-aware state in `FixtureControlsViewModel` and WPF-independent HSV conversion in the engine's `ColorManager`. Use Ctrl+wheel to scroll this panel, including over raw channel sliders. Over the graphical Pan and Tilt sliders, Ctrl+wheel remains the fine movement control; move the pointer elsewhere in the panel to scroll instead.
 
 - PAR-100: saturation/brightness pad, hue strip, eight colour presets and live RGB/hex readout. Use the existing raw-channel dimmer; no duplicate dimmer is added. Dragging the upper pad changes saturation/brightness; the lower strip chooses hue. Arrow keys adjust saturation/brightness and Page Up/Down adjust hue.
 - TMH-13: click/drag pan/tilt pad, separate axis sliders, **Centre position** and named colour-wheel choices (including the profile's explicitly labelled effects). Use the existing raw-channel dimmer. Top/left mean minimum tilt/pan; bottom/right mean maximum. Centre means the midpoint of the DMX ranges, not a calibrated physical home position. Arrow keys move one coarse step, Shift moves ten, and Ctrl moves the smallest supported step.

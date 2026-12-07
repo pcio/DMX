@@ -141,9 +141,9 @@
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
                         <Grid Grid.Row="0" Margin="1,0,0,9">
                             <TextBlock Text="LIVE CONTROLS" FontSize="11" FontWeight="Bold" />
-                            <TextBlock Text="Profile-generated" Foreground="{StaticResource MutedBrush}" FontSize="10" HorizontalAlignment="Right" />
+                            <TextBlock Text="Ctrl+wheel: scroll (pan/tilt: fine)" Foreground="{StaticResource MutedBrush}" FontSize="10" HorizontalAlignment="Right" />
                         </Grid>
-                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ScrollViewer x:Name="FixtureControlsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PreviewMouseWheel="FixtureControlsScroll_PreviewMouseWheel">
                             <StackPanel>
                             <controls:FixtureControls DataContext="{Binding Controls}" />
                             <TextBlock Text="RAW DMX CHANNELS" FontSize="11" FontWeight="Bold" Margin="0,2,0,10" />
@@ -229,6 +229,7 @@
                             <StackPanel Grid.Row="1" Margin="0,10,0,12">
                                 <TextBox Text="{Binding SceneName, UpdateSourceTrigger=PropertyChanged}" ToolTip="Scene name" />
                                 <Button Content="SAVE CURRENT SCENE" Margin="0,7,0,0" Click="SaveScene_Click" />
+                                <Button Content="OPEN SHOW EDITOR" Margin="0,7,0,0" Click="OpenShowEditor_Click" />
                             </StackPanel>
                             <ListBox Grid.Row="2" ItemsSource="{Binding Scenes}" SelectedItem="{Binding SelectedScene, Mode=TwoWay}" Background="#111722" BorderThickness="0">
                                 <ListBox.ItemTemplate>

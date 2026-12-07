@@ -26,10 +26,14 @@ internal static class ChannelFunctionChecks
         Check(staged.Value == 250 && staged.Minimum == 0 && staged.Maximum == 255 && staged.SelectedFunction?.Minimum == 246, "value crosses ranges and selects matching function");
         Check(channel.Value == 250 && console.MasterDimmer == 0, "live edit preserves blackout");
         channel.Value = 20;
+        var workArea = PointerMonitorPlacement.CursorWorkArea();
         var applyDialog = new ChannelFunctionWindow(channel) { Owner = owner };
         owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
             var table = (ListBox)applyDialog.FindName("FunctionTable");
+            var topLeft = applyDialog.PointToScreen(new Point(0, 0));
+            var bottomRight = applyDialog.PointToScreen(new Point(applyDialog.ActualWidth, applyDialog.ActualHeight));
+            Check(Math.Abs(topLeft.X - workArea.Left) < 2 && Math.Abs(topLeft.Y - workArea.Top) < 2 && Math.Abs(bottomRight.X - workArea.Right) < 2 && Math.Abs(bottomRight.Y - workArea.Bottom) < 2, "popup backdrop fills pointer monitor work area");
             table.SelectedItem = channel.Definition.Ranges.Single(range => range.Minimum == 150);
             pump();
             var knob = (RotaryValueControl)applyDialog.FindName("ValueWheel");
@@ -129,6 +133,21 @@ internal static class ChannelFunctionChecks
         clear.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Check(clearedChannel.Value == 0, "Clear button sets exact zero");
         var rawSlider = Find<Slider>(owner).First(slider => ReferenceEquals(slider.DataContext, clearedChannel));
+        var fixtureScroll = (ScrollViewer)owner.FindName("FixtureControlsScroll");
+        fixtureScroll.ScrollToTop(); pump();
+        clearedChannel.Value = 20;
+        MouseWheelEventHandler controlWheel = (_, e) => ControlWheelScrolling.Handle(fixtureScroll, e, ModifierKeys.Control, preserveMovementFine: true);
+        fixtureScroll.PreviewMouseWheel += controlWheel;
+        var scrollDown = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = Mouse.PreviewMouseWheelEvent };
+        rawSlider.RaiseEvent(scrollDown); pump();
+        Check(scrollDown.Handled && clearedChannel.Value == 20 && (SystemParameters.WheelScrollLines == 0 || fixtureScroll.VerticalOffset > 0), "Ctrl wheel scrolls live fixture controls without changing the channel");
+        var scrollUp = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, 120) { RoutedEvent = Mouse.PreviewMouseWheelEvent };
+        rawSlider.RaiseEvent(scrollUp); pump();
+        Check(scrollUp.Handled && fixtureScroll.VerticalOffset == 0 && clearedChannel.Value == 20, "Ctrl wheel scrolls fixture controls back up");
+        fixtureScroll.PreviewMouseWheel -= controlWheel;
+        var normalWheel = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, 120) { RoutedEvent = Mouse.PreviewMouseWheelEvent };
+        rawSlider.RaiseEvent(normalWheel); pump();
+        Check(normalWheel.Handled && clearedChannel.Value == 21, "ordinary wheel still changes raw channel value");
         owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
             var opened = Application.Current.Windows.OfType<ChannelFunctionWindow>().Single();

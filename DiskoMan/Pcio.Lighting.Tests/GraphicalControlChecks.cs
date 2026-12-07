@@ -74,6 +74,17 @@ internal static class GraphicalControlChecks
         Check(!Find<TextBlock>(window).Any(text => text.Text == "FIXTURE DIMMER"), "duplicate graphical dimmer removed");
         var axisSliders = Find<MovementSlider>(window).ToArray();
         Check(axisSliders.Length == 2, "both movement sliders use wheel and fine input");
+        var fixtureScroll = (ScrollViewer)window.FindName("FixtureControlsScroll");
+        foreach (var axis in axisSliders)
+        {
+            var handledForScrolling = false;
+            MouseWheelEventHandler testControl = (_, e) => { ControlWheelScrolling.Handle(fixtureScroll, e, ModifierKeys.Control, preserveMovementFine: true); handledForScrolling = e.Handled; };
+            fixtureScroll.PreviewMouseWheel += testControl;
+            var simulated = new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, 120) { RoutedEvent = Mouse.PreviewMouseWheelEvent };
+            axis.RaiseEvent(simulated);
+            fixtureScroll.PreviewMouseWheel -= testControl;
+            Check(!handledForScrolling && simulated.Handled, "Ctrl wheel over pan or tilt remains available to movement slider");
+        }
         foreach (var slider in axisSliders)
         {
             Check(Math.Abs(slider.FineStep - 1d / 65535) < 1e-12, "both sliders have sixteen-bit fine resolution");

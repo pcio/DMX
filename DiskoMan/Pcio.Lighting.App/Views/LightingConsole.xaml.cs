@@ -1,10 +1,9 @@
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Pcio.Lighting.App.Controls;
 using Pcio.Lighting.App.ViewModels;
 
 namespace Pcio.Lighting.App.Views;
@@ -14,7 +13,6 @@ public partial class LightingConsoleWindow : Window
     private readonly DispatcherTimer _outputTimer;
     private bool _closing;
     private bool _shutdownComplete;
-    private readonly ConditionalWeakTable<Slider, WheelAccumulator> _wheelAccumulators = new();
 
     public LightingConsoleWindow() : this(new LightingConsoleViewModel()) { }
 
@@ -51,27 +49,12 @@ public partial class LightingConsoleWindow : Window
 
     private void Slider_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (sender is not Slider slider || !slider.IsEnabled || e.Delta == 0)
-        {
-            return;
-        }
-
-        const int wheelDeltaPerStep = 120;
-        var accumulator = _wheelAccumulators.GetValue(slider, static _ => new WheelAccumulator());
-        accumulator.Delta += e.Delta;
-        var steps = accumulator.Delta / wheelDeltaPerStep;
-        accumulator.Delta %= wheelDeltaPerStep;
-        if (steps != 0)
-        {
-            slider.SetCurrentValue(RangeBase.ValueProperty, Math.Clamp(slider.Value + steps, slider.Minimum, slider.Maximum));
-        }
-
-        e.Handled = true;
+        if (sender is Slider slider) SliderWheelInput.Handle(slider, e);
     }
 
-    private sealed class WheelAccumulator
+    private void FixtureControlsScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        public int Delta { get; set; }
+        if (sender is ScrollViewer scroll) ControlWheelScrolling.Handle(scroll, e, Keyboard.Modifiers, preserveMovementFine: true);
     }
 
     private void AddressBox_LostFocus(object sender, RoutedEventArgs e) =>
@@ -95,6 +78,8 @@ public partial class LightingConsoleWindow : Window
     private void SaveScene_Click(object sender, RoutedEventArgs e) => ViewModel.SaveScene();
 
     private void RecallScene_Click(object sender, RoutedEventArgs e) => ViewModel.RecallScene();
+
+    private void OpenShowEditor_Click(object sender, RoutedEventArgs e) => new ShowEditorWindow(ViewModel) { Owner = this }.ShowDialog();
 
     private void ChannelFunction_Click(object sender, RoutedEventArgs e)
     {
