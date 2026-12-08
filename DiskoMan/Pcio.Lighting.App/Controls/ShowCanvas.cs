@@ -19,6 +19,7 @@ public sealed class ShowCanvas : FrameworkElement
     public ShowState? SelectedState { get; private set; }
     public ShowTransition? SelectedTransition { get; private set; }
     public bool IsReadOnly { get; set; }
+    public bool CanSelectStates { get; set; }
     public Guid? ActiveStateId { get; set; }
     public Guid? ActiveTransitionId { get; set; }
     public event EventHandler? SelectionChanged;
@@ -192,9 +193,14 @@ public sealed class ShowCanvas : FrameworkElement
     {
         base.OnMouseLeftButtonDown(e); Focus(); _last = e.GetPosition(this);
         var world = WorldPoint(_last);
-        if (IsReadOnly) { _panning = true; CaptureMouse(); e.Handled = true; return; }
         var show = _editor.Show;
         var state = show?.States.LastOrDefault(item => new Rect(item.X, item.Y, item.Width, item.Height).Contains(world));
+        if (IsReadOnly)
+        {
+            if (CanSelectStates && state is not null) Select(state);
+            else { _panning = true; CaptureMouse(); }
+            e.Handled = true; return;
+        }
         if (state is null && show is not null)
         {
             var edge = TransitionAt(_last);

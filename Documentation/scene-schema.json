@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pcio:lighting:scene:v1",
+  "title": "Pcio Lighting Scene v1 (current four-fixture rig)",
+  "description": "A saved scene for the configured PAR-100, TMH-13, and QTX Tetra rig. Values are 8-bit DMX channel values in the documented profile channel order.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["Version", "Name", "SavedAt", "Fixtures"],
+  "properties": {
+    "Version": {
+      "const": 1,
+      "description": "Scene format version."
+    },
+    "Name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable scene name."
+    },
+    "SavedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 date and time including a timezone offset."
+    },
+    "MasterDimmer": {
+      "description": "Optional saved master dimmer (0-255); null is accepted for legacy scenes.",
+      "oneOf": [
+        { "type": "integer", "minimum": 0, "maximum": 255 },
+        { "type": "null" }
+      ]
+    },
+    "Fixtures": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": { "$ref": "#/$defs/fixture" },
+      "allOf": [
+        { "contains": { "properties": { "Id": { "const": "par-left" } }, "required": ["Id"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "Id": { "const": "par-right" } }, "required": ["Id"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "Id": { "const": "tmh" } }, "required": ["Id"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "Id": { "const": "tetra" } }, "required": ["Id"] }, "minContains": 1, "maxContains": 1 }
+      ],
+      "description": "Exactly one state for each configured fixture. States may appear in any order."
+    }
+  },
+  "$defs": {
+    "dmxValue": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "fixture": {
+      "oneOf": [
+        { "$ref": "#/$defs/parLeft" },
+        { "$ref": "#/$defs/parRight" },
+        { "$ref": "#/$defs/tmh" },
+        { "$ref": "#/$defs/tetra" }
+      ]
+    },
+    "parLeft": {
+      "$ref": "#/$defs/par",
+      "properties": {
+        "Id": { "const": "par-left" },
+        "StartAddress": { "const": 1 }
+      }
+    },
+    "parRight": {
+      "$ref": "#/$defs/par",
+      "properties": {
+        "Id": { "const": "par-right" },
+        "StartAddress": { "const": 17 }
+      }
+    },
+    "par": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Id", "ProfileId", "StartAddress", "Values"],
+      "properties": {
+        "Id": { "type": "string" },
+        "ProfileId": { "const": "qtx-par-100-seven-channel" },
+        "StartAddress": { "type": "integer" },
+        "Values": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": { "$ref": "#/$defs/dmxValue" },
+          "description": "Channels 1-7: red, green, blue, master dimmer, strobe, auto mode, program speed. Set channels 5-7 to 0 for steady manual output without strobe or fixture auto programs."
+        }
+      }
+    },
+    "tmh": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Id", "ProfileId", "StartAddress", "Values"],
+      "properties": {
+        "Id": { "const": "tmh" },
+        "ProfileId": { "const": "eurolite-tmh-13-eleven-channel" },
+        "StartAddress": { "const": 33 },
+        "Values": {
+          "type": "array",
+          "minItems": 11,
+          "maxItems": 11,
+          "items": { "$ref": "#/$defs/dmxValue" },
+          "description": "Channels 1-11: pan, pan fine, tilt, tilt fine, colour wheel, gobo, strobe, dimmer, pan/tilt speed, internal program, special function. Colour wheel 0-9 is white; 10-19 red; 20-29 green; 30-39 blue; 40-49 yellow; 50-59 light blue; 60-69 orange; 70-79 magenta; 80-139 split colours; 140-255 rainbow. Gobo 0-7 is open. Strobe 0-9 is off; 10-249 flashes. Internal program 0-59 is off; 60-255 selects automatic or sound control. Special function 0-20 has no function; 250-255 resets."
+        }
+      }
+    },
+    "tetra": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Id", "ProfileId", "StartAddress", "Values"],
+      "properties": {
+        "Id": { "const": "tetra" },
+        "ProfileId": { "const": "qtx-tetra-eleven-channel" },
+        "StartAddress": { "const": 49 },
+        "Values": {
+          "type": "array",
+          "minItems": 11,
+          "maxItems": 11,
+          "items": { "$ref": "#/$defs/dmxValue" },
+          "description": "Channels 1-11: water-wave colour, white LED, fireball colour, laser colour, UV, effect selection, strobe, water-wave motor, fireball motor, laser motor, program. Effect-selection combinations are not fully documented; do not assume which effects are enabled. The fixture has a laser: only enable laser output when the installation is confirmed safe. For a static manual look, keep strobe, motors, and program off (0); keep laser off unless deliberately required."
+        }
+      }
+    }
+  }
+}

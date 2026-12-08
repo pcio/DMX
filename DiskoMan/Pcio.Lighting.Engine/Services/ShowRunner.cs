@@ -74,6 +74,13 @@ public sealed class ShowRunner
         _visits.Clear(); _transition = null; Enter(_show.StartStateId!.Value);
     }
 
+    public void SelectState(Guid stateId)
+    {
+        if (!_states.ContainsKey(stateId)) throw new ArgumentException("The selected state is not part of this show.", nameof(stateId));
+        _transition = null;
+        Enter(stateId);
+    }
+
     public bool TriggerManual()
     {
         if (_transition is not null || Eligible() is not { Trigger: ShowTrigger.Manual } edge) return false;

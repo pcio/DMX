@@ -66,10 +66,10 @@ Channel	Lamp		Value	to	Result				Red	Green	Blue	White	Purple
 ============== PAR100
 
 Channel		Value		Function			Setting
-1		0-255		Master dimming (0-100%) 	Available in all modes
-2		0-255		Red dimming (0-100%)		Dimming modes only
-3		0-255		Green dimming (0-100%)		Dimming modes only
-4		0-255		Blue dimming (0-100%)		Dimming modes only
+1		0-255		Red dimming (0-100%)		Dimming modes only
+2		0-255		Green dimming (0-100%)		Dimming modes only
+3		0-255		Blue dimming (0-100%)		Dimming modes only
+4		0-255		Master dimming (0-100%) 	Available in all modes
 5		0-255 		Strobe (speed slow to fast)	Available in all modes
 6		0-50		Open Channel 1-5
 		51-100		Colour select

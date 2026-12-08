@@ -17,7 +17,7 @@ public sealed class ShowPlayerWindow : Window
 {
     private readonly ShowRepository _repository;
     private readonly FixtureProfileRepository _profiles;
-    private readonly ComboBox _shows = new() { DisplayMemberPath = "Name", MinWidth = 220 };
+    private readonly ComboBox _shows = new() { DisplayMemberPath = "Name", MinWidth = 180, MaxWidth = 240 };
     private readonly Grid _canvasHost = new();
     private ShowEditorViewModel? _displayEditor;
     private ShowCanvas? _canvas;
@@ -48,7 +48,7 @@ public sealed class ShowPlayerWindow : Window
         var root = new DockPanel { Margin = new Thickness(24) }; Content = root;
         var header = new StackPanel(); DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
         header.Children.Add(new TextBlock { Text = "PCIO LIGHTING · SHOW WORKSPACE", FontSize = 23, FontWeight = FontWeights.Bold });
-        header.Children.Add(new TextBlock { Text = "PLAY sends the show at full output; Preview is offline. Stop applies blackout. Manual control stops a running show.", Foreground = Brushes.Goldenrod, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 10) });
+        header.Children.Add(new TextBlock { Text = "PLAY sends the show at full output; Preview is offline. Pause, then click a scene to make it current. Stop applies blackout. Manual control stops a running show.", Foreground = Brushes.Goldenrod, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 10) });
         var controls = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) }; DockPanel.SetDock(controls, Dock.Bottom); root.Children.Add(controls);
         _play.Click += (_, _) => Play(); _pause.Click += (_, _) => Pause(); _stop.Click += (_, _) => Stop();
         _manualTrigger.Click += (_, _) => Manual(); _edit.Click += (_, _) => EditSelectedShow();
@@ -57,14 +57,15 @@ public sealed class ShowPlayerWindow : Window
         controls.Children.Add(_edit); controls.Children.Add(_preview); controls.Children.Add(_refresh);
         controls.Children.Add(Button("MANUAL CONTROL", (_, _) => OpenConsole()));
         var workspace = new Grid();
-        workspace.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
-        workspace.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+        workspace.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        workspace.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         root.Children.Add(workspace);
-        var details = new StackPanel();
-        Grid.SetColumn(details, 0); workspace.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = details });
+        var details = new StackPanel { Width = 250, Margin = new Thickness(0, 0, 12, 0) };
         details.Children.Add(new TextBlock { Text = "SELECT SHOW", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 8, 0, 8) });
         details.Children.Add(_shows); _shows.SelectionChanged += (_, _) => { ShowSelectedOnCanvas(); UpdateControls(); };
         details.Children.Add(_message); details.Children.Add(_outputStatus);
+        var detailsPane = new Expander { Header = "SHOWS / STATUS", ExpandDirection = ExpandDirection.Right, IsExpanded = true, Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = details } };
+        Grid.SetColumn(detailsPane, 0); workspace.Children.Add(detailsPane);
         Grid.SetColumn(_canvasHost, 1); workspace.Children.Add(_canvasHost);
         _outputStatus.Text = "Initializing output in blackout...";
         UpdateControls();
@@ -143,6 +144,7 @@ public sealed class ShowPlayerWindow : Window
             _displayEditor = new ShowEditorViewModel(_repository);
             _displayEditor.Load(selected.Id);
             _canvas = new ShowCanvas(_displayEditor, _console.Engine.Profiles, _console.Engine.Fixtures) { IsReadOnly = true };
+            _canvas.SelectionChanged += (_, _) => SelectPausedCanvasState();
             _canvasHost.Children.Clear(); _canvasHost.Children.Add(_canvas);
             _canvas.Loaded += (_, _) => _canvas.Fit();
             UpdateCanvasPlayback();
@@ -157,9 +159,27 @@ public sealed class ShowPlayerWindow : Window
     private void UpdateCanvasPlayback()
     {
         if (_canvas is null) return;
+        _canvas.CanSelectStates = _playback?.State == OfflinePlayerState.Paused;
         _canvas.ActiveStateId = _playback?.Runner.CurrentStateId;
         _canvas.ActiveTransitionId = _playback?.Runner.ActiveTransitionId;
         _canvas.Refresh();
+    }
+
+    private void SelectPausedCanvasState()
+    {
+        if (_playback?.State != OfflinePlayerState.Paused || _canvas?.SelectedState is not { } state) return;
+        try
+        {
+            _playback.SelectState(state.Id);
+            _clock.Stop();
+            _message.Text = $"Paused at '{state.Name}'. Resume continues from this scene.";
+            _console?.Output.RefreshStatus();
+            UpdateOutputStatus();
+        }
+        catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException or ArgumentException or OverflowException)
+        {
+            _message.Text = $"Could not select scene: {exception.Message}";
+        }
     }
 
     private async Task InitializeOutputAsync()
@@ -232,7 +252,9 @@ public sealed class ShowPlayerWindow : Window
         if (_playback?.State != OfflinePlayerState.Playing) return;
         Tick();
         if (_playback?.State != OfflinePlayerState.Playing) return;
-        _playback.Pause(); _clock.Stop(); UpdateOutputStatus();
+        _playback.Pause(); _clock.Stop();
+        _message.Text = "Paused. Click a scene on the canvas to make it current, or resume playback.";
+        UpdateOutputStatus();
     }
 
     private void Manual()

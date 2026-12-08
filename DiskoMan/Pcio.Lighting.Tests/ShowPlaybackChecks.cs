@@ -34,8 +34,12 @@ internal static class ShowPlaybackChecks
         player.Pause();
         Reject<InvalidOperationException>(() => player.Advance(1));
         Check(engine.SnapshotUniverse()[address] == 100, "pause holds the current output");
-        player.Resume(); player.Advance(1);
-        Check(engine.SnapshotUniverse()[address] == 200 && player.Runner.CurrentStateId == second.Id, "resume reaches destination");
+        player.SelectState(second.Id);
+        Check(engine.SnapshotUniverse()[address] == 200 && player.Runner.CurrentStateId == second.Id, "paused scene selection updates runner and live output");
+        player.Resume();
+        Reject<InvalidOperationException>(() => player.SelectState(first.Id));
+        player.Advance(1);
+        Check(engine.SnapshotUniverse()[address] == 200 && player.Runner.CurrentStateId == second.Id, "resume continues from selected scene");
         player.Stop();
         Check(engine.MasterDimmer == 0 && engine.SnapshotUniverse()[address] == 0, "stop applies blackout");
         Check(SpinWait.SpinUntil(() => output.LastFrame[address] == 0, 3000), "stop blackout reaches fake output");

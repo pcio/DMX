@@ -30,6 +30,12 @@ public sealed class ShowPlayback
     }
     public void Pause() => _player.Pause();
     public void Resume() => _player.Resume();
+    public void SelectState(Guid stateId)
+    {
+        if (_player.State != OfflinePlayerState.Paused) throw new InvalidOperationException("Select a scene only while playback is paused.");
+        _player.Runner.SelectState(stateId);
+        Apply();
+    }
     public void Advance(double seconds) { _player.Advance(seconds); Apply(); }
     public bool TriggerManual() { var result = _player.TriggerManual(); Apply(); return result; }
     public void Stop() { _player.Stop(); _engine.Blackout(); }
