@@ -63,8 +63,6 @@ Channel	Lamp		Value	to	Result				Red	Green	Blue	White	Purple
 			251 	255	Sound program 2
 
 
-{"action": "fireball", "colour": "red|green|blue|white|redgreen|bluewhite|greenblue|redgreenblue|bluepurple|greenwhite|greenbluepurple|redgreenwhite|bluepurplewhite|greenbuewhite|greenbluepurplewhite|off"}
-
 ============== PAR100
 
 Channel		Value		Function			Setting
