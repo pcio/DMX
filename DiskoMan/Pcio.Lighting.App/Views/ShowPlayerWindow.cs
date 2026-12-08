@@ -3,9 +3,9 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Pcio.Lighting.App.Controls;
 using Pcio.Lighting.App.ViewModels;
 using Pcio.Lighting.Core.Domain;
 using Pcio.Lighting.Engine.Services;
@@ -17,10 +17,19 @@ public sealed class ShowPlayerWindow : Window
 {
     private readonly ShowRepository _repository;
     private readonly FixtureProfileRepository _profiles;
-    private readonly ListBox _shows = new() { DisplayMemberPath = "Name", MinHeight = 180, MaxHeight = 420 };
+    private readonly ComboBox _shows = new() { DisplayMemberPath = "Name", MinWidth = 220 };
+    private readonly Grid _canvasHost = new();
+    private ShowEditorViewModel? _displayEditor;
+    private ShowCanvas? _canvas;
     private readonly TextBlock _message = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightGray, Margin = new Thickness(0, 12, 0, 0) };
     private readonly TextBlock _outputStatus = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightGray, Margin = new Thickness(0, 10, 0, 0) };
-    private readonly Slider _master = new() { Minimum = 0, Maximum = 255, Width = 200, IsEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly Button _play = Button("PLAY / RESUME", null);
+    private readonly Button _pause = Button("PAUSE", null);
+    private readonly Button _stop = Button("STOP / BLACKOUT", null);
+    private readonly Button _manualTrigger = Button("MANUAL TRIGGER", null);
+    private readonly Button _edit = Button("EDIT / CREATE SHOW", null);
+    private readonly Button _preview = Button("PREVIEW SELECTED SHOW", null);
+    private readonly Button _refresh = Button("REFRESH SHOWS", null);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly Stopwatch _clock = new();
     private LightingConsoleViewModel? _console;
@@ -32,29 +41,33 @@ public sealed class ShowPlayerWindow : Window
     public ShowPlayerWindow(ShowRepository repository, FixtureProfileRepository profiles, LightingConsoleViewModel? console = null)
     {
         _repository = repository; _profiles = profiles; _console = console;
-        Title = "PCIO Lighting - Show player"; Width = 900; Height = 680; MinWidth = 600; MinHeight = 480;
+        Title = "PCIO Lighting - Lighting workspace"; Width = 1200; Height = 800; MinWidth = 800; MinHeight = 550;
         Icon = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Pcio.Lighting.App;component/Resources/LightingConsole.ico"));
         Background = new SolidColorBrush(Color.FromRgb(13, 17, 25)); Foreground = Brushes.White;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         var root = new DockPanel { Margin = new Thickness(24) }; Content = root;
         var header = new StackPanel(); DockPanel.SetDock(header, Dock.Top); root.Children.Add(header);
-        header.Children.Add(new TextBlock { Text = "PCIO LIGHTING · SHOW PLAYER", FontSize = 23, FontWeight = FontWeights.Bold });
-        header.Children.Add(new TextBlock { Text = "Connect output in Manual control, then select and play a show. Stop applies blackout.", Foreground = Brushes.Goldenrod, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 10) });
+        header.Children.Add(new TextBlock { Text = "PCIO LIGHTING · SHOW WORKSPACE", FontSize = 23, FontWeight = FontWeights.Bold });
+        header.Children.Add(new TextBlock { Text = "PLAY sends the show at full output; Preview is offline. Stop applies blackout. Manual control stops a running show.", Foreground = Brushes.Goldenrod, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 10) });
         var controls = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) }; DockPanel.SetDock(controls, Dock.Bottom); root.Children.Add(controls);
-        controls.Children.Add(Button("PLAY / RESUME", (_, _) => Play()));
-        controls.Children.Add(Button("PAUSE", (_, _) => Pause()));
-        controls.Children.Add(Button("STOP / BLACKOUT", (_, _) => Stop()));
-        controls.Children.Add(Button("MANUAL TRIGGER", (_, _) => Manual()));
-        controls.Children.Add(Button("PREVIEW SELECTED SHOW", (_, _) => Preview()));
-        controls.Children.Add(Button("REFRESH SHOWS", (_, _) => RefreshShows()));
-        controls.Children.Add(Button("MANUAL CONTROL / SHOW EDITOR", (_, _) => OpenConsole()));
-        var content = new StackPanel();
-        root.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = content });
-        content.Children.Add(new TextBlock { Text = "SAVED SHOWS", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 8, 0, 8) });
-        content.Children.Add(_shows); content.Children.Add(_message);
-        content.Children.Add(new TextBlock { Text = "MASTER DIMMER", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 10, 0, 0) });
-        content.Children.Add(_master); content.Children.Add(_outputStatus);
+        _play.Click += (_, _) => Play(); _pause.Click += (_, _) => Pause(); _stop.Click += (_, _) => Stop();
+        _manualTrigger.Click += (_, _) => Manual(); _edit.Click += (_, _) => EditSelectedShow();
+        _preview.Click += (_, _) => Preview(); _refresh.Click += (_, _) => RefreshShows();
+        controls.Children.Add(_play); controls.Children.Add(_pause); controls.Children.Add(_stop); controls.Children.Add(_manualTrigger);
+        controls.Children.Add(_edit); controls.Children.Add(_preview); controls.Children.Add(_refresh);
+        controls.Children.Add(Button("MANUAL CONTROL", (_, _) => OpenConsole()));
+        var workspace = new Grid();
+        workspace.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
+        workspace.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
+        root.Children.Add(workspace);
+        var details = new StackPanel();
+        Grid.SetColumn(details, 0); workspace.Children.Add(new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Content = details });
+        details.Children.Add(new TextBlock { Text = "SELECT SHOW", FontWeight = FontWeights.Bold, Margin = new Thickness(0, 8, 0, 8) });
+        details.Children.Add(_shows); _shows.SelectionChanged += (_, _) => { ShowSelectedOnCanvas(); UpdateControls(); };
+        details.Children.Add(_message); details.Children.Add(_outputStatus);
+        Grid.SetColumn(_canvasHost, 1); workspace.Children.Add(_canvasHost);
         _outputStatus.Text = "Initializing output in blackout...";
+        UpdateControls();
         _timer.Tick += (_, _) => Tick();
         Loaded += async (_, _) => await InitializeOutputAsync();
         Closing += async (_, e) =>
@@ -70,9 +83,11 @@ public sealed class ShowPlayerWindow : Window
             _ = Dispatcher.BeginInvoke(new Action(Close));
         };
     }
-    private static Button Button(string label, RoutedEventHandler action)
+    private static Button Button(string label, RoutedEventHandler? action)
     {
-        var button = new Button { Content = label, Margin = new Thickness(0, 0, 8, 8) }; button.Click += action; return button;
+        var button = new Button { Content = label, Margin = new Thickness(0, 0, 8, 8) };
+        if (action is not null) button.Click += action;
+        return button;
     }
     private void RefreshShows()
     {
@@ -83,11 +98,13 @@ public sealed class ShowPlayerWindow : Window
             var shows = _repository.LoadAll();
             _shows.ItemsSource = shows;
             _shows.SelectedItem = shows.FirstOrDefault(show => show.Id == selected);
-            _message.Text = shows.Count == 0 ? "No saved shows. Open Manual control / Show editor to create one." : "Select a saved show to play or preview. Preview does not change the current output.";
+            ShowSelectedOnCanvas();
+            _message.Text = shows.Count == 0 ? "No saved shows. Open Manual control / Show editor to create one." : "Select a show, then edit, preview offline, or run it live.";
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException)
         {
             _shows.ItemsSource = null;
+            _canvasHost.Children.Clear(); _canvas = null; _displayEditor = null;
             _message.Text = $"Could not load shows: {exception.Message}";
         }
     }
@@ -97,23 +114,59 @@ public sealed class ShowPlayerWindow : Window
         if (_shows.SelectedItem is not LightingShow selected) { _message.Text = "Select a saved show first."; return; }
         try
         {
-            var editor = new ShowEditorViewModel(_repository); editor.Load(selected.Id);
-            var profiles = _profiles.LoadAll();
-            var runner = new ShowRunner(editor.Show!, profiles);
-            var profileMap = profiles.ToDictionary(profile => profile.Id);
-            var fixtures = editor.Show!.States.SelectMany(state => state.Scene.Fixtures).GroupBy(fixture => fixture.Id)
-                .Select(group => group.First()).Select(fixture => new FixtureInstance(fixture.Id, fixture.Id, profileMap[fixture.ProfileId], fixture.StartAddress)).ToArray();
-            new ShowSimulatorWindow(editor, runner, profiles, fixtures) { Owner = this }.ShowDialog();
+            var editor = new ShowEditorWindow(_console!, _repository) { Owner = this };
+            editor.OpenPreview(selected.Id);
+            editor.ShowDialog();
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidOperationException)
         { MessageBox.Show(this, exception.Message, "Show preview", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
+    private void EditSelectedShow()
+    {
+        if (_playback is not null) { _message.Text = "Stop live playback before editing a show."; return; }
+        try
+        {
+            var editor = new ShowEditorWindow(_console!, _repository) { Owner = this };
+            if (_shows.SelectedItem is LightingShow selected) editor.LoadShow(selected.Id);
+            editor.ShowDialog();
+            RefreshShows();
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or InvalidOperationException)
+        { MessageBox.Show(this, exception.Message, "Show editor", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private void ShowSelectedOnCanvas()
+    {
+        if (_shows.SelectedItem is not LightingShow selected || _console is null) { _canvasHost.Children.Clear(); _canvas = null; _displayEditor = null; return; }
+        try
+        {
+            _displayEditor = new ShowEditorViewModel(_repository);
+            _displayEditor.Load(selected.Id);
+            _canvas = new ShowCanvas(_displayEditor, _console.Engine.Profiles, _console.Engine.Fixtures) { IsReadOnly = true };
+            _canvasHost.Children.Clear(); _canvasHost.Children.Add(_canvas);
+            _canvas.Loaded += (_, _) => _canvas.Fit();
+            UpdateCanvasPlayback();
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException)
+        {
+            _canvasHost.Children.Clear(); _canvas = null; _displayEditor = null;
+            _message.Text = $"Could not display show: {exception.Message}";
+        }
+    }
+
+    private void UpdateCanvasPlayback()
+    {
+        if (_canvas is null) return;
+        _canvas.ActiveStateId = _playback?.Runner.CurrentStateId;
+        _canvas.ActiveTransitionId = _playback?.Runner.ActiveTransitionId;
+        _canvas.Refresh();
+    }
+
     private async Task InitializeOutputAsync()
     {
-        RefreshShows();
         _console ??= new LightingConsoleViewModel(profileRepository: _profiles);
+        RefreshShows();
         _console.Engine.Blackout();
-        BindMaster();
         IsEnabled = false;
         await _console.Output.InitializeAsync();
         var wait = Stopwatch.StartNew();
@@ -137,17 +190,10 @@ public sealed class ShowPlayerWindow : Window
         if (_playback is not null) Stop();
         _timer.Stop();
         _console ??= new LightingConsoleViewModel(profileRepository: _profiles);
-        BindMaster();
         new LightingConsoleWindow(_console, ownsOutput: false, showUsb: showUsb) { Owner = this }.ShowDialog();
         RefreshShows();
         _timer.Start();
         UpdateOutputStatus();
-    }
-
-    private void BindMaster()
-    {
-        _master.SetBinding(Slider.ValueProperty, new Binding(nameof(LightingConsoleViewModel.MasterDimmer)) { Source = _console, Mode = BindingMode.TwoWay });
-        _master.IsEnabled = true;
     }
 
     private void Play()
@@ -224,6 +270,7 @@ public sealed class ShowPlayerWindow : Window
             catch (Exception exception) when (exception is InvalidDataException or InvalidOperationException or OverflowException) { FailPlayback(exception.Message); return; }
         }
         UpdateOutputStatus();
+        UpdateCanvasPlayback();
     }
 
     private void FailPlayback(string error)
@@ -236,6 +283,24 @@ public sealed class ShowPlayerWindow : Window
     {
         if (_console is null) return;
         var showStatus = _playback is null ? "Stopped" : $"{_playback.State} · {_playback.Runner.CurrentStateName} · visit {_playback.Runner.CurrentVisit} · {_playback.Runner.Status}";
-        _outputStatus.Text = $"{showStatus}\n{_console.Output.Status} · {_console.Output.Message}\nMaster: {_console.MasterDimmer}/255";
+        _outputStatus.Text = $"{showStatus}\n{_console.Output.Status} · {_console.Output.Message}";
+        UpdateCanvasPlayback();
+        UpdateControls();
+    }
+
+    private void UpdateControls()
+    {
+        var selected = _shows.SelectedItem is LightingShow { StartStateId: not null };
+        var playing = _playback?.State == OfflinePlayerState.Playing;
+        var paused = _playback?.State == OfflinePlayerState.Paused;
+        var idle = _playback is null;
+        var connected = _console?.Output.IsHardwareActive == true;
+        _play.IsEnabled = connected && (paused || idle && selected);
+        _pause.IsEnabled = playing;
+        _stop.IsEnabled = _console is not null && (!idle || _console.Engine.MasterDimmer != 0);
+        _manualTrigger.IsEnabled = playing && _playback!.Runner.AvailableTrigger == ShowTrigger.Manual;
+        _edit.IsEnabled = idle;
+        _preview.IsEnabled = idle && selected;
+        _refresh.IsEnabled = idle;
     }
 }

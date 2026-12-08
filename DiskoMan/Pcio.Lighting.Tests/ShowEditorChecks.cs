@@ -43,13 +43,15 @@ internal static class ShowEditorChecks
             var playerWindow = new ShowPlayerWindow(repository, playerProfiles, playerConsole) { Owner = owner };
             owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
             {
-                var list = Find<System.Windows.Controls.ListBox>(playerWindow).Single();
-                Check(list.Items.Count == 1 && IsDark(list.Background), "player loads saved shows with readable list");
-                list.SelectedIndex = 0;
+                var selector = Find<System.Windows.Controls.ComboBox>(playerWindow).Single();
+                Check(selector.Items.Count == 1, "workspace lists saved shows in a dropdown");
+                selector.SelectedIndex = 0;
+                Check(Find<ShowCanvas>(playerWindow).Single().IsReadOnly, "workspace shows the selected show as a read-only diagram");
                 owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
                 {
-                    var preview = Application.Current.Windows.OfType<ShowSimulatorWindow>().Single();
-                    Check(preview.Owner == playerWindow && Find<ShowCanvas>(preview).Single().ActiveStateId == first.Id, "saved show launches offline preview");
+                    var preview = Application.Current.Windows.OfType<ShowEditorWindow>().Single();
+                    var canvas = Find<ShowCanvas>(preview).Single();
+                    Check(preview.Owner == playerWindow && canvas.IsReadOnly && canvas.ActiveStateId == first.Id && Find<System.Windows.Controls.TextBlock>(preview).Any(text => text.Text.Contains("NO DMX OUTPUT")), "offline preview runs on the editor canvas without DMX output");
                     preview.Close();
                 }));
                 Find<System.Windows.Controls.Button>(playerWindow).Single(button => Equals(button.Content, "PREVIEW SELECTED SHOW")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
@@ -166,6 +168,10 @@ internal static class ShowEditorChecks
                 canvas.RaiseEvent(wheel);
                 Check(wheel.Handled, "canvas mouse wheel zoom consumes event");
                 var buttons = Find<System.Windows.Controls.Button>(window).ToArray();
+                var previewToggle = buttons.Single(button => Equals(button.Content, "PREVIEW SHOW"));
+                var previewReset = buttons.Single(button => Equals(button.Content, "RESET PREVIEW"));
+                var previewStop = buttons.Single(button => Equals(button.Content, "STOP PREVIEW"));
+                Check(!previewToggle.IsEnabled && !previewReset.IsEnabled && !previewStop.IsEnabled, "preview controls disabled with no show");
                 buttons.Single(button => Equals(button.Content, "NEW")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 var scenes = Find<System.Windows.Controls.ListBox>(window).Single(list => ReferenceEquals(list.ItemsSource, console.Scenes));
                 scenes.SelectedItem = scene;
@@ -186,13 +192,22 @@ internal static class ShowEditorChecks
                 buttons.Single(button => Equals(button.Content, "CHECK READINESS")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 Check(canvas.SelectedState == expectedState, "readiness navigation selects the affected state");
                 Check(console.Engine.SnapshotUniverse().SequenceEqual(original) && console.MasterDimmer == master, "readiness check does not alter live output");
+                Check(previewToggle.IsEnabled && !previewReset.IsEnabled && !previewStop.IsEnabled, "preview available for a show but reset and stop require an active preview");
+                previewToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                Check(canvas.IsReadOnly && canvas.ActiveStateId == expectedState!.Id && previewReset.IsEnabled && previewStop.IsEnabled && Find<System.Windows.Controls.TextBlock>(window).Any(text => text.Text.Contains("NO DMX OUTPUT")), "editor preview highlights the state in offline mode");
+                previewToggle.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                Check(Equals(previewToggle.Content, "RESUME PREVIEW"), "preview can pause");
+                previewReset.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                Check(Equals(previewToggle.Content, "PAUSE PREVIEW") && previewReset.IsEnabled, "reset resumes a paused preview");
+                previewStop.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                Check(!canvas.IsReadOnly && !previewReset.IsEnabled && !previewStop.IsEnabled && console.Engine.SnapshotUniverse().SequenceEqual(original) && console.MasterDimmer == master, "stopping editor preview returns to edit mode without changing output");
                 owner.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
                 {
                     var opened = Application.Current.Windows.OfType<ShowSimulatorWindow>().Single();
                     Check(opened.Owner == window && Find<ShowCanvas>(opened).Single().ActiveStateId is not null, "show editor opens simulator on the unsaved draft");
                     opened.Close();
                 }));
-                buttons.Single(button => Equals(button.Content, "SIMULATE SHOW")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                buttons.Single(button => Equals(button.Content, "DETAILED SIMULATOR")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 buttons.Single(button => Equals(button.Content, "SAVE")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
                 window.Close();
             }));

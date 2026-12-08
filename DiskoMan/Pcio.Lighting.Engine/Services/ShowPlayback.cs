@@ -2,7 +2,7 @@ using Pcio.Lighting.Core.Domain;
 
 namespace Pcio.Lighting.Engine.Services;
 
-/// <summary>Evaluates a show against a fixed rig and applies complete looks to its coordinator.</summary>
+/// <summary>Evaluates a show against a fixed rig, starting at full output and applying blackout on stop.</summary>
 public sealed class ShowPlayback
 {
     private readonly DmxOutputCoordinator _engine;
@@ -20,7 +20,14 @@ public sealed class ShowPlayback
     public OfflinePlayerState State => _player.State;
     public ShowRunner Runner => _player.Runner;
 
-    public void Start() { _player.Start(); Apply(); }
+    public void Start()
+    {
+        if (_player.State != OfflinePlayerState.Stopped) throw new InvalidOperationException("Stop playback before starting again.");
+        _engine.Blackout();
+        _player.Start();
+        Apply();
+        _engine.SetMasterDimmer(255);
+    }
     public void Pause() => _player.Pause();
     public void Resume() => _player.Resume();
     public void Advance(double seconds) { _player.Advance(seconds); Apply(); }

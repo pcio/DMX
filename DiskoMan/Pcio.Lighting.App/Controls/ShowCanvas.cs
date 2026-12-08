@@ -101,8 +101,15 @@ public sealed class ShowCanvas : FrameworkElement
             {
                 var rectangle = new Rect(state.X, state.Y, state.Width, state.Height);
                 var activeState = state.Id == ActiveStateId;
+                var startState = state.Id == show.StartStateId;
                 dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(36, 47, 62)), new Pen(activeState ? Brushes.Gold : ReferenceEquals(state, SelectedState) ? Brushes.MediumAquamarine : Brushes.SlateGray, activeState ? 4 : 2), rectangle, 10, 10);
-                Text(dc, state.Name, new Point(state.X + 10, state.Y + 8), 13, Brushes.White, state.Width - 20);
+                if (startState)
+                {
+                    var badge = new Rect(state.X + state.Width - 62, state.Y + 7, 52, 18);
+                    dc.DrawRoundedRectangle(Brushes.Gold, null, badge, 5, 5);
+                    Text(dc, "START", new Point(badge.X + 5, badge.Y + 2), 9, Brushes.Black, 44);
+                }
+                Text(dc, state.Name, new Point(state.X + 10, state.Y + 8), 13, Brushes.White, state.Width - (startState ? 82 : 20));
                 var columnCount = Math.Max(1, (int)((state.Width - 20) / 44));
                 for (var index = 0; index < state.Scene.Fixtures.Count; index++)
                 {
